@@ -38,10 +38,10 @@ TectonEditor::TectonEditor (TectonProcessor& p) : AudioProcessorEditor (p), proc
     pages.add (ui::makeSequencerPage (proc).release()); pages.add (ui::makeModPage (proc).release()); pages.add (ui::makeFxPage (proc).release()); pages.add (ui::makeAdvancedPage (proc).release());
     const char* names[] = { "MAIN", "ENGINES", "TECTONICS", "PHYSICS", "INTERACTION", "SEQUENCER", "MODULATION", "EFFECTS", "ADVANCED" };
     for (int i = 0; i < pages.size(); ++i) { root.addChildComponent (pages[i]); pages[i]->setBounds (0, 108, W, H - 108); auto* t = tabs.add (new TextButton (names[i])); t->setBounds (10 + i * 120, 74, 117, 28); t->onClick = [this, i] { showPage (i); }; root.addAndMakeVisible (t); }
-    prev.setBounds (330, 20, 28, 34); name.setBounds (362, 20, 290, 34); next.setBounds (656, 20, 28, 34); save.setBounds (692, 20, 58, 34); menu.setBounds (754, 20, 58, 34);
-    for (auto* b : { &prev, &name, &next, &save, &menu }) root.addAndMakeVisible (b);
+    prev.setBounds (300, 20, 28, 34); name.setBounds (332, 20, 240, 34); next.setBounds (576, 20, 28, 34); random.setBounds (612, 20, 76, 34); save.setBounds (692, 20, 58, 34); menu.setBounds (754, 20, 58, 34);
+    for (auto* b : { &prev, &name, &next, &random, &save, &menu }) root.addAndMakeVisible (b);
     prev.setTooltip ("Previous preset"); next.setTooltip ("Next preset"); name.setTooltip ("Opens the preset browser"); save.setTooltip ("Saves a user preset"); menu.setTooltip ("Init, window size, panic");
-    prev.onClick = [this] { proc.stepPreset (-1); slow = 0; }; next.onClick = [this] { proc.stepPreset (1); slow = 0; }; name.onClick = [this] { showBrowser (true); }; save.onClick = [this] { showBrowser (true); }; menu.onClick = [this] { presetMenu(); };
+    prev.onClick = [this] { proc.stepPreset (-1); slow = 0; }; next.onClick = [this] { proc.stepPreset (1); slow = 0; }; name.onClick = [this] { showBrowser (true); }; save.onClick = [this] { showBrowser (true); }; menu.onClick = [this] { presetMenu(); }; random.setTooltip ("New sounds and variations. Every step can be undone."); random.onClick = [this] { randomMenu(); };
     volume = std::make_unique<ui::Control> (proc, tecton::kMaster, "Master"); volume->setBounds (1020, 3, 70, 68); root.addAndMakeVisible (*volume);
     browser = std::make_unique<PresetBrowser> (proc, [this] { showBrowser (false); }); browser->setBounds (0, 0, W, H); root.addChildComponent (*browser); tips = std::make_unique<TooltipWindow> (this, 600);
     showPage (0); setUiScale (proc.uiScale); startTimerHz (30);
@@ -55,6 +55,17 @@ void TectonEditor::presetMenu()
 {
     PopupMenu m, z; for (int s : { 75, 90, 100, 110, 125, 150 }) z.addItem (100 + s, String (s) + " %", true, roundToInt (proc.uiScale * 100) == s); m.addItem (1, "Init preset"); m.addItem (2, "Save as..."); m.addItem (3, "Show user preset folder"); m.addSeparator(); m.addSubMenu ("Window size", z); m.addItem (4, "All sound off"); m.addItem (5, "Reset MIDI assignments");
     m.showMenuAsync (PopupMenu::Options().withTargetComponent (menu), [safe = SafePointer<TectonEditor> (this)] (int r) { if (safe == nullptr) return; auto& e = *safe; if (r == 1) e.proc.initPreset(); else if (r == 2) e.showBrowser (true); else if (r == 3) { auto f = PresetManager::defaultFolder(); f.createDirectory(); f.revealToUser(); } else if (r == 4) e.proc.engine.requestReset(); else if (r == 5) e.proc.engine.setDefaultCcMap(); else if (r > 100) e.setUiScale ((float) (r - 100) * 0.01f); });
+}
+void TectonEditor::randomMenu()
+{
+    PopupMenu m; m.addItem (1, "New massive sound"); m.addItem (2, "New sound from all presets"); m.addSeparator(); m.addSectionHeader ("Vary this sound"); m.addItem (3, "A little"); m.addItem (4, "Clearly"); m.addItem (5, "Wildly"); m.addSeparator();
+    m.addItem (6, "Only the engines"); m.addItem (7, "Only the tectonics"); m.addItem (8, "Only the effects"); m.addSeparator(); m.addItem (9, "Undo", proc.canUndoRandom());
+    m.showMenuAsync (PopupMenu::Options().withTargetComponent (random), [safe = SafePointer<TectonEditor> (this)] (int r)
+    {
+        if (safe == nullptr || r == 0) return; auto& p = safe->proc; using S = tecton::RandomScope;
+        switch (r) { case 1: p.randomNew (true); break; case 2: p.randomNew (false); break; case 3: p.randomVary (0.25f); break; case 4: p.randomVary (0.55f); break; case 5: p.randomVary (1.0f); break; case 6: p.randomVary (0.6f, S::Engines); break; case 7: p.randomVary (0.6f, S::Tectonics); break; case 8: p.randomVary (0.6f, S::Effects); break; default: p.undoRandom(); break; }
+        safe->slow = 0;
+    });
 }
 void TectonEditor::timerCallback()
 {

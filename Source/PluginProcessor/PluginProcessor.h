@@ -2,6 +2,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Core/TectonEngine.h"
 #include "PresetManager.h"
+#include "Presets/Randomizer.h"
 
 /** One host parameter, generated from the core's table. The engine holds the real value. */
 class TectonParam final : public juce::RangedAudioParameter
@@ -54,6 +55,9 @@ public:
     void stepPreset (int direction);
     void initPreset();
     juce::Result savePreset (const juce::String& name, bool overwrite);
+    void randomNew (bool heavy);
+    void randomVary (float amount, tecton::RandomScope scope = tecton::RandomScope::All);
+    void undoRandom(); bool canUndoRandom() const noexcept { return ! undoStack.empty(); }
     tecton::Preset currentPreset() const;
     bool isEdited() const;
     void pumpMidiChanges();
@@ -69,5 +73,6 @@ private:
     std::vector<TectonParam*> params;
     tecton::Preset reference;                                    // what was loaded, for the "edited" mark
     std::vector<float> monoSpare;
+    struct Undo { tecton::Preset preset; juce::String name; bool factory; }; std::vector<Undo> undoStack; void pushUndo(); juce::Random dice;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TectonProcessor)
 };

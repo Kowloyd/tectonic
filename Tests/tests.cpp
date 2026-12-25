@@ -1,5 +1,5 @@
 // Automated tests of the DSP core. No framework, deterministic, exit code = number of failures.
-#include "../Source/Presets/Preset.h"
+#include "../Source/Presets/Randomizer.h"
 #include <cstdio>
 #include <cstdlib>
 #include <new>
@@ -263,12 +263,28 @@ static void testSequencer()
     { std::vector<float> a; for (int i = 0; i < 2; ++i) { Rig r; base (r); r.set ("seq.gen", 1).set ("seq.gvar", 0.8f).set ("ln2.on", 1).set ("imp.var", 0); r.run (6); if (i) CHECK (a == r.L, "generative patterns repeat"); a = r.L; CHECK (r.rms (0, 6) > 1e-4, "generative mode plays"); } Rig r; base (r); r.set ("seq.gen", 1).set ("seq.gvar", 0.8f).set ("ln2.on", 1).set ("imp.var", 0).set ("seq.gseed", 5); r.run (6); CHECK (a != r.L, "seed matters"); }
     { Rig r; base (r); r.set ("seq.run", 1).set ("seq.sync", 1); r.e.pattern.set (0, 4, St_On, 1); r.e.setTransport (120, false, 0, true); CHECK (count (r, 1) == 0, "waits for the host"); int n = 0; for (int b = 0; b < 190; ++b) { r.e.setTransport (120, true, b * 512 / 48000.0 * 2, true); n += count (r, 512 / 48000.0); } CHECK (n == 1, "follows the host position (%d)", n); }
 }
+static void testRandomize()
+{
+    const auto& bank = factoryPresets(); std::vector<std::vector<float>> all; double lo = 0, hi = -100;
+    for (uint32_t s = 1; s <= 24; ++s)
+    {
+        const auto p = makeRandomSound (s * 101, s % 4 != 0), again = makeRandomSound (s * 101, s % 4 != 0); CHECK (p.values == again.values && p.steps == again.steps && p.name == again.name, "a seed must repeat");
+        for (auto& o : all) CHECK (o != p.values, "two seeds, one sound"); all.push_back (p.values);
+        for (int i = 0; i < kNumParams; ++i) { const auto& d = paramTable()[(size_t) i]; CHECK (p.values[(size_t) i] >= d.mn && p.values[(size_t) i] <= d.mx, "%s", d.id.c_str()); if (isGlobalSetting (i)) CHECK (p.values[(size_t) i] == bank[0].values[(size_t) i], "%s belongs to the player", d.id.c_str()); }
+        Rig r; apply (p, r.e, false); r.e.reset(); r.on (45); r.run (9); double best = 0; for (double t = 0; t < 8.5; t += 0.2) best = std::max (best, r.rms (t, t + 0.4)); const double db = 20 * std::log10 (best + 1e-9); lo = std::min (lo, db); hi = std::max (hi, db); CHECK (r.finite() && r.peak() <= 0.981f && db > -38 && db < -7, "%s (seed %d): %.1f dB", p.name.c_str(), (int) s * 101, db);
+    }
+    std::printf ("    random sounds, loudest 400 ms: %.1f to %.1f dBFS\n", lo, hi);
+    const auto dist = [] (const Preset& a, const Preset& b, int from, int to) { double d = 0; for (int i = from; i < to; ++i) { const auto& q = paramTable()[(size_t) i]; d += std::fabs (q.toNorm (a.values[(size_t) i]) - q.toNorm (b.values[(size_t) i])); } return d; };
+    const Preset& base = bank[95]; const auto little = randomVariation (base, 5, 0.2f), lot = randomVariation (base, 5, 1.0f); CHECK (dist (base, little, 0, kNumParams) > 0.1 && dist (base, lot, 0, kNumParams) > 3 * dist (base, little, 0, kNumParams), "amount");
+    const auto t = randomVariation (base, 7, 0.8f, RandomScope::Tectonics), f = randomVariation (base, 7, 0.8f, RandomScope::Effects), e = randomVariation (base, 7, 0.8f, RandomScope::Engines);
+    CHECK (dist (base, t, 0, kTec) == 0 && dist (base, t, kTec, kMaster) > 0, "scope tectonics"); CHECK (dist (base, f, 0, kFx) == 0 && dist (base, f, kTec, kMaster) == 0 && dist (base, f, kFx, kTec) > 0, "scope effects"); CHECK (dist (base, e, kFx, kMaster) == 0 && dist (base, e, 0, kFx) > 0, "scope engines");
+}
 static void testPresets()
 {
     for (auto& e : factoryErrors()) CHECK (false, "%s", e.c_str());
-    const auto& bank = factoryPresets(); CHECK (bank.size() == 206, "%d presets", (int) bank.size());
-    std::map<std::string, int> n; std::set<std::string> names; for (auto& p : bank) { ++n[p.category]; names.insert (p.name); } CHECK (names.size() == 206, "names repeat");
-    const int want[] = { 30, 25, 20, 20, 36, 25, 25, 25 }; for (size_t i = 0; i < 8; ++i) CHECK (n[presetCategories()[i]] == want[i], "%s", presetCategories()[i].c_str());
+    const auto& bank = factoryPresets(); CHECK (bank.size() == 225, "%d presets", (int) bank.size());
+    std::map<std::string, int> n; std::set<std::string> names; for (auto& p : bank) { ++n[p.category]; names.insert (p.name); } CHECK (names.size() == 225, "names repeat");
+    const int want[] = { 30, 25, 20, 20, 55, 25, 25, 25 }; for (size_t i = 0; i < 8; ++i) CHECK (n[presetCategories()[i]] == want[i], "%s", presetCategories()[i].c_str());
     { Preset a = bank[42], b; a.step (2, 5, St_Pitch) = 7; CHECK (fromText (toText (a), b) && a.values == b.values && a.steps == b.steps && a.name == b.name && a.category == b.category, "text round trip"); Preset c; CHECK (! fromText ("rubbish", c) && ! fromText ("", c), "rejects foreign files"); CHECK (fromText ("TECTON-PRESET 1\nimp.dec=nan\nimp.force=99\nstep.9.9=1\nfoo", c) && c.values[(size_t) findParam ("imp.force")] == 1, "survives bad values"); }
     { TectonEngine e; apply (bank[7], e, false); auto c = capture (e); for (int i = 0; i < kNumParams; ++i) if (! isGlobalSetting (i)) CHECK (c.values[(size_t) i] == bank[7].values[(size_t) i], "%s", paramTable()[(size_t) i].id.c_str()); }
     // Render every preset: audible, not overloaded, and measurably different from all others.
@@ -288,7 +304,7 @@ static void testPresets()
 int main (int argc, char** argv)
 {
     const std::pair<const char*, void (*)()> all[] = { { "parameters", testParameters }, { "tuning", testTuning }, { "decay", testDecay }, { "objects", testObjects }, { "motion", testMotion }, { "voices", testVoices }, { "midi", testMidi },
-        { "matrix", testMatrix }, { "feedback", testFeedback }, { "tectonics", testTectonics }, { "realtime", testRealtime }, { "blocks", testBlocks }, { "modulation", testModulation }, { "sequencer", testSequencer }, { "presets", testPresets }, { "randomised", testRandomised }, { "everyparameter", testEveryParameter } };
+        { "matrix", testMatrix }, { "feedback", testFeedback }, { "tectonics", testTectonics }, { "realtime", testRealtime }, { "blocks", testBlocks }, { "modulation", testModulation }, { "sequencer", testSequencer }, { "randomize", testRandomize }, { "presets", testPresets }, { "randomised", testRandomised }, { "everyparameter", testEveryParameter } };
     for (auto& [n, fn] : all) { if (argc > 1 && std::string (argv[1]) != n) continue; const int before = failures; std::printf ("%-16s\n", n); fn(); std::printf ("  %s\n", failures == before ? "ok" : "FAILED"); }
     std::printf ("%d checks, %d failures\n", checks, failures); return failures > 125 ? 125 : failures;
 }

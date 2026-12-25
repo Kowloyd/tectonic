@@ -149,78 +149,97 @@ Korisnički preseti su tekstualni `.tecton` fajlovi. MPE, opseg pitch benda, kri
     128  Cinematic Textures     Grinding Plates Raw
     129  Cinematic Textures     Locked Giant Raw
     130  Cinematic Textures     Teeth of the Fault Raw
-    131  Rhythmic Machines      Assembly Line
-    132  Rhythmic Machines      Printing Press
-    133  Rhythmic Machines      Sixteen Pistons
-    134  Rhythmic Machines      Polymeter Foundry
-    135  Rhythmic Machines      Gamelan Automaton
-    136  Rhythmic Machines      Bouncing Bearings
-    137  Rhythmic Machines      Tin Techno
-    138  Rhythmic Machines      Swinging Gate
-    139  Rhythmic Machines      Clock Repair
-    140  Rhythmic Machines      Generative Kiln
-    141  Rhythmic Machines      Ratchet Wrench
-    142  Rhythmic Machines      Loom
-    143  Rhythmic Machines      Hammered Sequence
-    144  Rhythmic Machines      Train on Joints
-    145  Rhythmic Machines      Dripping Cellar
-    146  Rhythmic Machines      Broken Escalator
-    147  Rhythmic Machines      Gear Bass
-    148  Rhythmic Machines      Metronome Choir
-    149  Rhythmic Machines      Pneumatic Funk
-    150  Rhythmic Machines      Marble Run
-    151  Rhythmic Machines      Typewriter Ensemble
-    152  Rhythmic Machines      Reactor Pulse
-    153  Rhythmic Machines      Spring Loom
-    154  Rhythmic Machines      Carousel
-    155  Rhythmic Machines      Factory Reset
-    156  Experimental           Self-Aware Spring
-    157  Experimental           Impossible Bell
-    158  Experimental           Gravity Well
-    159  Experimental           Melting Point
-    160  Experimental           Feedback Garden
-    161  Experimental           Broken Physics
-    162  Experimental           Quantum Marbles
-    163  Experimental           Stick-Slip Oscillator
-    164  Experimental           Material Scanner
-    165  Experimental           Granular Teeth
-    166  Experimental           Tension Meltdown
-    167  Experimental           Inverse Impact
-    168  Experimental           Collider
-    169  Experimental           Hysteresis
-    170  Experimental           Radio Isotope
-    171  Experimental           Folded Drum
-    172  Experimental           Time Crystal
-    173  Experimental           Bowed Earthquake
-    174  Experimental           Antigravity Bounce
-    175  Experimental           Plasma Sheet
-    176  Experimental           Ouroboros
-    177  Experimental           Nervous System
-    178  Experimental           Slow Glass
-    179  Experimental           Mass Extinction
-    180  Experimental           Zero Kelvin
-    181  Hybrid Instruments     Struck and Bowed
-    182  Hybrid Instruments     Spring Piano
-    183  Hybrid Instruments     Tuned Machinery
-    184  Hybrid Instruments     Bell and Bone
-    185  Hybrid Instruments     Rubbed Strings
-    186  Hybrid Instruments     Drumhead Koto
-    187  Hybrid Instruments     Glass Wood Duo
-    188  Hybrid Instruments     Prepared Piano
-    189  Hybrid Instruments     Bronze Pad Hammer
-    190  Hybrid Instruments     Kinetic Bass
-    191  Hybrid Instruments     Metal Reed
-    192  Hybrid Instruments     Tension Drum Kit
-    193  Hybrid Instruments     Clay Flute
-    194  Hybrid Instruments     Rolling Chords
-    195  Hybrid Instruments     Cable Cello
-    196  Hybrid Instruments     Membrane Marimba
-    197  Hybrid Instruments     Six Bodies
-    198  Hybrid Instruments     Copper Keys
-    199  Hybrid Instruments     Bowl and Cable
-    200  Hybrid Instruments     Expressive Friction Lead
-    201  Hybrid Instruments     Breath and Bronze
-    202  Hybrid Instruments     Clockwork Harp
-    203  Hybrid Instruments     Heavy Water Organ
-    204  Hybrid Instruments     Fractured Celeste
-    205  Hybrid Instruments     Tecton
+    131  Cinematic Textures     Hull Under Pressure Classic
+    132  Cinematic Textures     Tectonic Shift Classic
+    133  Cinematic Textures     Monolith Classic
+    134  Cinematic Textures     Falling Satellites
+    135  Cinematic Textures     Infinite Bronze
+    136  Cinematic Textures     Slow Collapse
+    137  Cinematic Textures     Undertow
+    138  Cinematic Textures     Signal from the Deep
+    139  Cinematic Textures     Glacier Calving Classic
+    140  Cinematic Textures     Breathing Metal
+    141  Cinematic Textures     Ritual Circle
+    142  Cinematic Textures     Shattered Horizon
+    143  Cinematic Textures     Oxide Drift
+    144  Cinematic Textures     Elevator Shaft
+    145  Cinematic Textures     Aurora Engine
+    146  Cinematic Textures     Iron Lung
+    147  Cinematic Textures     Vault Opening
+    148  Cinematic Textures     Weightless
+    149  Cinematic Textures     Black Sand
+    150  Rhythmic Machines      Assembly Line
+    151  Rhythmic Machines      Printing Press
+    152  Rhythmic Machines      Sixteen Pistons
+    153  Rhythmic Machines      Polymeter Foundry
+    154  Rhythmic Machines      Gamelan Automaton
+    155  Rhythmic Machines      Bouncing Bearings
+    156  Rhythmic Machines      Tin Techno
+    157  Rhythmic Machines      Swinging Gate
+    158  Rhythmic Machines      Clock Repair
+    159  Rhythmic Machines      Generative Kiln
+    160  Rhythmic Machines      Ratchet Wrench
+    161  Rhythmic Machines      Loom
+    162  Rhythmic Machines      Hammered Sequence
+    163  Rhythmic Machines      Train on Joints
+    164  Rhythmic Machines      Dripping Cellar
+    165  Rhythmic Machines      Broken Escalator
+    166  Rhythmic Machines      Gear Bass
+    167  Rhythmic Machines      Metronome Choir
+    168  Rhythmic Machines      Pneumatic Funk
+    169  Rhythmic Machines      Marble Run
+    170  Rhythmic Machines      Typewriter Ensemble
+    171  Rhythmic Machines      Reactor Pulse
+    172  Rhythmic Machines      Spring Loom
+    173  Rhythmic Machines      Carousel
+    174  Rhythmic Machines      Factory Reset
+    175  Experimental           Self-Aware Spring
+    176  Experimental           Impossible Bell
+    177  Experimental           Gravity Well
+    178  Experimental           Melting Point
+    179  Experimental           Feedback Garden
+    180  Experimental           Broken Physics
+    181  Experimental           Quantum Marbles
+    182  Experimental           Stick-Slip Oscillator
+    183  Experimental           Material Scanner
+    184  Experimental           Granular Teeth
+    185  Experimental           Tension Meltdown
+    186  Experimental           Inverse Impact
+    187  Experimental           Collider
+    188  Experimental           Hysteresis
+    189  Experimental           Radio Isotope
+    190  Experimental           Folded Drum
+    191  Experimental           Time Crystal
+    192  Experimental           Bowed Earthquake
+    193  Experimental           Antigravity Bounce
+    194  Experimental           Plasma Sheet
+    195  Experimental           Ouroboros
+    196  Experimental           Nervous System
+    197  Experimental           Slow Glass
+    198  Experimental           Mass Extinction
+    199  Experimental           Zero Kelvin
+    200  Hybrid Instruments     Struck and Bowed
+    201  Hybrid Instruments     Spring Piano
+    202  Hybrid Instruments     Tuned Machinery
+    203  Hybrid Instruments     Bell and Bone
+    204  Hybrid Instruments     Rubbed Strings
+    205  Hybrid Instruments     Drumhead Koto
+    206  Hybrid Instruments     Glass Wood Duo
+    207  Hybrid Instruments     Prepared Piano
+    208  Hybrid Instruments     Bronze Pad Hammer
+    209  Hybrid Instruments     Kinetic Bass
+    210  Hybrid Instruments     Metal Reed
+    211  Hybrid Instruments     Tension Drum Kit
+    212  Hybrid Instruments     Clay Flute
+    213  Hybrid Instruments     Rolling Chords
+    214  Hybrid Instruments     Cable Cello
+    215  Hybrid Instruments     Membrane Marimba
+    216  Hybrid Instruments     Six Bodies
+    217  Hybrid Instruments     Copper Keys
+    218  Hybrid Instruments     Bowl and Cable
+    219  Hybrid Instruments     Expressive Friction Lead
+    220  Hybrid Instruments     Breath and Bronze
+    221  Hybrid Instruments     Clockwork Harp
+    222  Hybrid Instruments     Heavy Water Organ
+    223  Hybrid Instruments     Fractured Celeste
+    224  Hybrid Instruments     Tecton

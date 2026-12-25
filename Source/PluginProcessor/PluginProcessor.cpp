@@ -93,6 +93,19 @@ void TectonProcessor::loadPreset (int i)
     tecton::Preset p; if (! presets.load (i, p)) return;
     presetName = presets.entries()[(size_t) i].name; presetIsFactory = presets.entries()[(size_t) i].factory; applyPreset (p, false); updateHostDisplay (ChangeDetails().withProgramChanged (true));
 }
+void TectonProcessor::pushUndo() { undoStack.push_back ({ currentPreset(), presetName, presetIsFactory }); if (undoStack.size() > 50) undoStack.erase (undoStack.begin()); }
+void TectonProcessor::randomNew (bool heavy)
+{
+    pushUndo(); const auto p = tecton::makeRandomSound ((uint32_t) dice.nextInt ({ 1, 1000000 }), heavy); presetName = p.name; presetIsFactory = false; applyPreset (p, false); updateHostDisplay (ChangeDetails().withProgramChanged (true));
+}
+void TectonProcessor::randomVary (float amount, tecton::RandomScope scope)
+{
+    pushUndo(); const auto p = tecton::makeVariation (currentPreset(), (uint32_t) dice.nextInt ({ 1, 1000000 }), amount, scope); presetName = p.name; presetIsFactory = false; applyPreset (p, false); updateHostDisplay (ChangeDetails().withProgramChanged (true));
+}
+void TectonProcessor::undoRandom()
+{
+    if (undoStack.empty()) return; const auto u = undoStack.back(); undoStack.pop_back(); presetName = u.name; presetIsFactory = u.factory; applyPreset (u.preset, false);
+}
 void TectonProcessor::stepPreset (int d)
 {
     const int n = (int) presets.entries().size(), i = presets.find (presetName, presetIsFactory); if (n > 0) loadPreset (i < 0 ? 0 : (i + d + n) % n);

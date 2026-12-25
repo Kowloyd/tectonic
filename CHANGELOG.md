@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0 – Randomize
+- RANDOM: novi masivni zvuk, novi zvuk iz cijele banke, varijacija trenutnog zvuka (malo, jasno, divlje), samo generatori, samo tektonika ili samo efekti. Undo do 50 koraka. Glasnoća se sama izjednačava.
+- Vraćeno 15 ranije uklonjenih Cinematic preseta i 4 ranije verzije (Classic). Ukupno 225 preseta.
+
 ## 1.4.1
 - Judder Character: Round, Gritty, Raw. Vraćena oba ranija izvora trzaja.
 - Šest vraćenih preseta: Grinding Plates, Locked Giant i Teeth of the Fault u verzijama Gritty (1.3.1) i Raw (1.3.0). Ukupno 206 preseta.

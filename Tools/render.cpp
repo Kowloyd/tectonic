@@ -4,7 +4,7 @@
 //   tecton_render phrase <preset name> <out.wav> <seconds> time:note:velocity:length ...
 //   tecton_render trim  <FactoryTrim.inc>     measures all presets and writes the loudness table
 //   tecton_render bench [seconds]             real-time performance measurement
-#include "../Source/Presets/Preset.h"
+#include "../Source/Presets/Randomizer.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -50,12 +50,16 @@ int main (int argc, char** argv)
     if (cmd == "phrase" && argc > 5)              // phrase <preset> <out.wav> <seconds> time:note:velocity:length ...
     {
         int idx = -1; for (size_t i = 0; i < bank.size(); ++i) if (bank[i].name == argv[2]) idx = (int) i;
+        Preset made; const std::string want = argv[2]; bool useMade = false;     // "random:<seed>" and "vary:<seed>:<amount>:<preset>"
+        if (want.rfind ("random:", 0) == 0) { made = makeRandomSound ((uint32_t) std::atoi (want.c_str() + 7)); useMade = true; idx = 0; }
+        if (want.rfind ("vary:", 0) == 0) { const auto a = want.find (':', 5), b = want.find (':', a + 1); for (auto& q : bank) if (q.name == want.substr (b + 1)) { made = makeVariation (q, (uint32_t) std::atoi (want.c_str() + 5), (float) std::atof (want.c_str() + a + 1)); useMade = true; idx = 0; } }
+        if (useMade) std::printf ("%s\n", made.name.c_str());
         if (idx < 0) { std::fprintf (stderr, "unknown preset %s\n", argv[2]); return 1; }
         struct Ev { double t; int n, v; }; std::vector<Ev> ev; const double len = std::atof (argv[4]);
         // also c<number>@<time>=<value>
         for (int i = 5; i < argc; ++i) { int cn = 0, cv = 0; double ct = 0; if (std::sscanf (argv[i], "c%d@%lf=%d", &cn, &ct, &cv) == 3) { ev.push_back ({ ct, -cn, cv }); continue; } double t = 0, d = 0; int n = 0, v = 0; if (std::sscanf (argv[i], "%lf:%d:%d:%lf", &t, &n, &v, &d) == 4) { ev.push_back ({ t, n, v }); ev.push_back ({ t + d, n, 0 }); } }
         std::sort (ev.begin(), ev.end(), [] (const Ev& a, const Ev& b) { return a.t < b.t || (a.t == b.t && a.v < b.v); });
-        TectonEngine e; e.prepare (sr); apply (bank[(size_t) idx], e, false); e.reset(); std::vector<float> L, R; double now = 0;
+        TectonEngine e; e.prepare (sr); apply (useMade ? made : bank[(size_t) idx], e, false); e.reset(); std::vector<float> L, R; double now = 0;
         for (auto& x : ev) { const double t = std::min (x.t, len); if (t > now) { render (e, L, R, t - now, sr); now = t; } if (x.n < 0) e.handleMidi (0xB0, (uint8_t) -x.n, (uint8_t) x.v); else e.handleMidi (0x90, (uint8_t) x.n, (uint8_t) x.v); }
         render (e, L, R, len - now, sr); writeWav (argv[3], L, R, (int) sr); return 0;
     }
