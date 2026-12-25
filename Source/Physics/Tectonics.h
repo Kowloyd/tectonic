@@ -73,7 +73,7 @@ public:
         static const ModeSet m = [] { ModeSet s; float r = 1; for (int i = 0; i < 32; ++i) { s.add (r, std::pow (r, -0.35f) * (i == 1 ? 0.6f : 1.0f), std::pow (r, 0.45f), i & 1 ? Shape::Shell : Shape::Rect, (float) (1 + i % 5), (float) (1 + i % 3)); r *= i == 0 ? 1.006f : 1.045f + 0.11f * hash01 ((uint32_t) i, 3, 9, 2); } return s; }();
         return m;
     }
-    void start (uint32_t seed) noexcept { body.setModel (modes(), 401); body.setPosition (0.4f, 0.5f, materialAt (1.5f), 0.2f); for (auto& p : pulse) { p.reset(); p.seed (seed); } rng.seed (seed + 9); brown = 0; level = 0; hop = 0; }
+    void start (uint32_t seed) noexcept { body.setModel (modes(), 401); body.setPosition (0.4f, 0.5f, materialAt (1.5f), 0.2f); for (auto& p : pulse) { p.reset(); p.seed (seed); } rng.seed (seed + 9); brown = 0; shk = 0; level = 0; hop = 0; }
     void hit (float e, float weight, float sr) noexcept
     {
         body.setPosition (0.25f + 0.4f * rng.uni(), 0.45f, materialAt (1.5f), 0.3f);
@@ -88,15 +88,15 @@ public:
         const float a = 1.0f - std::exp (-kTwoPi * (70.0f + 420.0f * std::min (1.0f, slip)) / sr), k = std::sqrt (sr / 48000.0f); float pk = 0;
         for (int i = 0; i < kTick; ++i)
         {
-            brown += a * (rng.bi() * k - brown); const float x = pulse[0].next() + pulse[1].next() + brown * shake, g[4] = { x, x, 0.8f * x, 0.6f * x };
-            float l, r; const float m = body.step (g, l, r);
-            const float mid = satTanh (1.6f * m) * 0.8f + 0.10f * satTanh (5.0f * m), sd = 0.3f * (l - r);          // overdriven rock: overtones carry the weight to small speakers
+            brown += a * (rng.bi() * k - brown); const float x = pulse[0].next() + pulse[1].next() + brown * shk, g[4] = { x, x, 0.8f * x, 0.6f * x };
+            shk += (shake - shk) * 0.004f; float l, r; const float m = body.step (g, l, r);
+            const float mid = 1.25f * m, sd = 0.3f * (l - r);          // clean: the overtones are added once, in MasterWeight
             L[i] += (mid + sd) * gain; R[i] += (mid - sd) * gain; pk = std::max (pk, std::fabs (m));
         }
         level = std::max (pk, level * 0.95f);
     }
     float level = 0;
-private: ModalObject body; ContactPulse pulse[2]; Rng rng; float brown = 0; int hop = 0;
+private: ModalObject body; ContactPulse pulse[2]; Rng rng; float brown = 0, shk = 0; int hop = 0;
 };
 
 /** Fracture: every slip breaks off fragments. Each fragment is a short, strongly damped body of its own,
@@ -107,11 +107,12 @@ public:
     void start (uint32_t seed) noexcept { rng.seed (seed + 77); for (auto& f : frag) f = {}; crush = 0; for (auto& b : band) b.reset(); level = 0; next = 0; }
     void shatter (float power, float pos, bool main, float size, float sr) noexcept
     {
-        const int n = main ? 9 : 2 + (int) (rng.uni() * 3);
+        const int n = main ? 9 : rng.uni() < 0.45f ? 1 + (int) (rng.uni() * 2.5f) : 0;      // few and large rather than a constant crackle
         for (int k = 0; k < n; ++k)
         {
-            auto& f = frag[(size_t) next]; next = (next + 1) % kMax;
-            const float big = rng.uni() * rng.uni(), hz = lerp (5200.0f, 420.0f, size) * std::exp2 (-3.2f * big + 1.1f * rng.uni()), t = lerp (0.010f, 0.16f, big) * lerp (0.6f, 1.6f, size);
+            int tries = 0; while (tries < kMax && frag[(size_t) next].on) { next = (next + 1) % kMax; ++tries; } if (tries == kMax) return;      // a sounding fragment is never cut off
+            auto& f = frag[(size_t) next];
+            const float big = 0.12f + 0.88f * rng.uni() * std::sqrt (rng.uni()), hz = lerp (5200.0f, 420.0f, size) * std::exp2 (-3.2f * big + 1.1f * rng.uni()), t = lerp (0.010f, 0.16f, big) * lerp (0.6f, 1.6f, size);
             const float w = kTwoPi * std::min (hz, 0.4f * sr) / sr, r = std::exp (-6.91f / (t * sr)); f.c = r * std::cos (w); f.s = r * std::sin (w); f.re = f.im = 0;
             f.wait = (int) (sr * (main ? 0.35f : 0.06f) * rng.uni() * rng.uni()); f.len = (int) (sr * lerp (0.0006f, 0.005f, big)); f.amp = power * lerp (0.25f, 1.0f, big) * (0.3f + 0.7f * rng.uni()) * std::sqrt (1.0f - r) * 2.6f;
             const float pan = clampf (pos * 1.6f - 0.8f + 0.5f * rng.bi(), -1, 1); f.l = std::sqrt (0.5f * (1 - pan)); f.r = std::sqrt (0.5f * (1 + pan)); f.on = true;
@@ -120,18 +121,18 @@ public:
     void render (float slip, float gain, float size, float sr, float* L, float* R) noexcept
     {
         const float hz = lerp (2600.0f, 380.0f, size) * (0.6f + 1.2f * std::min (slip, 1.2f)); band[0].set (hz, 0.8, sr); band[1].set (hz * 1.37f, 0.8, sr);
-        const float target = slip * slip * 0.9f, k = std::sqrt (sr / 48000.0f), density = (60.0f + 2600.0f * slip) / sr; float pk = 0;
+        const float target = slip * slip * 0.9f, k = std::sqrt (sr / 48000.0f), density = (40.0f + 900.0f * slip) / sr; float pk = 0;
         for (int i = 0; i < kTick; ++i)
         {
             crush += (target - crush) * 0.002f; float l = 0, r = 0;
-            if (crush > 1.0e-4f) { const float g = rng.uni() < density ? rng.bi() * 9.0f : 0.25f * rng.bi(); l = band[0].bandpass (g * k) * crush; r = band[1].bandpass ((0.5f * g + (rng.uni() < density ? rng.bi() * 6.0f : 0.0f)) * k) * crush; }
+            if (crush > 1.0e-4f) { const float g = rng.uni() < density ? rng.bi() * 3.2f : 0.5f * rng.bi(); l = band[0].bandpass (g * k) * crush; r = band[1].bandpass ((0.5f * g + (rng.uni() < density ? rng.bi() * 2.2f : 0.25f * rng.bi())) * k) * crush; }
             for (auto& f : frag)
             {
                 if (! f.on) continue; if (f.wait > 0) { --f.wait; continue; }
                 const float x = f.len > 0 ? (--f.len, f.amp * rng.bi()) : 0.0f, a = f.c * f.re - f.s * f.im + x; f.im = f.s * f.re + f.c * f.im; f.re = a; l += a * f.l; r += a * f.r;
                 if (f.len <= 0 && std::fabs (f.re) + std::fabs (f.im) < 1.0e-5f) f.on = false;
             }
-            l = satTanh (l * 1.4f); r = satTanh (r * 1.4f); L[i] += l * gain; R[i] += r * gain; pk = std::max (pk, std::fabs (l) + std::fabs (r));
+            l = 1.4f * l; r = 1.4f * r; L[i] += l * gain; R[i] += r * gain; pk = std::max (pk, std::fabs (l) + std::fabs (r));
         }
         level = std::max (pk, level * 0.95f);
     }
@@ -150,7 +151,7 @@ public:
         sr = s; static constexpr float ms[K] = { 9.7f, 13.1f, 17.9f, 22.3f, 28.7f, 34.1f, 41.9f, 49.3f, 57.7f, 66.1f, 77.3f, 89.9f };
         for (int i = 0; i < K; ++i) { base[i] = ms[i] * 0.001f * s; line[i].prepare ((int) (base[i] * 2.6f) + 64); apl[i] = std::max (3, (int) (s * 0.001f * (1.13f + 0.71f * (float) i))); ap[i].prepare (apl[i] + 8); } reset();
     }
-    void reset() noexcept { for (int i = 0; i < K; ++i) { line[i].clear(); ap[i].clear(); lo[i] = hi[i] = 0; } size = -1; strain = 0; amt = 0; idle = 1 << 20; ph = 0; }
+    void reset() noexcept { for (int i = 0; i < K; ++i) { line[i].clear(); ap[i].clear(); lo[i] = hi[i] = 0; } size = -1; lastK = 0; strain = 0; amt = 0; idle = 1 << 20; ph = 0; }
     /** Adds the structure to L and R. strainSemis bends all paths together: the groan of a loaded hull. */
     void process (float amount, float sz, float t60, float tone, float strainSemis, float* L, float* R, int n) noexcept
     {
@@ -158,8 +159,8 @@ public:
         idle = pk > 1.0e-5f ? 0 : idle + n; if (amount < 0.001f && amt < 0.001f) return; if (idle > (int) ((t60 + 1) * sr)) { amt = amount; return; }
         const float dt = (float) n / sr, want = std::exp2 ((sz - 0.5f) * 2.4f); if (size < 0) size = want; size += (want - size) * std::min (1.0f, dt * 2.0f);
         const float s0 = strain; strain += (strainSemis - strain) * std::min (1.0f, dt * 5.0f);
-        const float k0 = size * std::exp2 (-s0 / 12), k1 = size * std::exp2 (-strain / 12), a = 1 - std::exp (-kTwoPi * 900.0f * std::exp2 (3.4f * tone) / sr), h = 1 - std::exp (-kTwoPi * 28.0f / sr), da = (amount - amt) / (float) n;
-        float g[K]; for (int i = 0; i < K; ++i) g[i] = std::pow (10.0f, -3 * base[i] * size / (sr * t60));
+        const float k0 = lastK > 0 ? lastK : size * std::exp2 (-s0 / 12), k1 = size * std::exp2 (-strain / 12), a = 1 - std::exp (-kTwoPi * 900.0f * std::exp2 (3.4f * tone) / sr), h = 1 - std::exp (-kTwoPi * 28.0f / sr), da = (amount - amt) / (float) n;
+        lastK = k1; float g[K]; for (int i = 0; i < K; ++i) g[i] = std::pow (10.0f, -3 * base[i] * size / (sr * t60));
         for (int s = 0; s < n; ++s)
         {
             amt += da; ph += 0.11f / sr; if (ph >= 1) ph -= 1; const float k = lerp (k0, k1, (float) s / (float) n); float y[K], sum = 0;
@@ -171,36 +172,37 @@ public:
                 y[i] = ap[i].allpass (v, apl[i], 0.55f); sum += y[i];
             }
             sum *= 2.0f / (float) K;
-            for (int i = 0; i < K; ++i) line[i].push (satTanh (sane (y[i] - sum + (i & 1 ? R[s] : L[s]) * (i & 2 ? -0.42f : 0.42f)) * 0.7f) * 1.42857f);      // yields under load: bounded
+            for (int i = 0; i < K; ++i) line[i].push (satTanh (sane (y[i] - sum + (i & 1 ? R[s] : L[s]) * (i & 2 ? -0.42f : 0.42f)) * 0.25f) * 4.0f);      // yields only under extreme load: bounded
             float l = 0, r = 0; for (int i = 0; i < K; ++i) { const float q = i % 3 == 0 ? -y[i] : y[i]; if (i & 1) { r += q; l += 0.25f * q; } else { l += q; r -= 0.25f * q; } }
             L[s] = L[s] * (1 - 0.45f * amt) + l * amt * 0.62f; R[s] = R[s] * (1 - 0.45f * amt) + r * amt * 0.62f;
         }
     }
-private: float sr = 48000, base[K] {}, lo[K] {}, hi[K] {}, size = -1, strain = 0, amt = 0, ph = 0; int apl[K] {}, idle = 1 << 20; DelayBuf line[K], ap[K];
+private: float sr = 48000, base[K] {}, lo[K] {}, hi[K] {}, size = -1, lastK = 0, strain = 0, amt = 0, ph = 0; int apl[K] {}, idle = 1 << 20; DelayBuf line[K], ap[K];
 };
 
 class MasterWeight
 {
 public:
     void prepare (float s) noexcept { sr = s; reset(); }
-    void reset() noexcept { for (auto& c : lp) for (auto& f : c) f.reset(); for (auto& f : tone) f.reset(); env = 0; gain = 1; }
+    void reset() noexcept { for (auto& c : lp) for (auto& f : c) f.reset(); for (auto& f : tone) f.reset(); env = lowEnv = 0; gain = 1; }
     void process (float weight, float density, float* L, float* R, int n) noexcept
     {
         if (weight < 0.001f && density < 0.001f) return;
         for (auto& c : lp) for (auto& f : c) f.setCutoff (125, sr); for (auto& f : tone) f.setCutoff (420, sr);
-        const float lowG = dbToGain (4.0f * weight), drv = 1 + 3 * weight, thr = lerp (0.5f, 0.12f, density), ratio = 1 - 1 / lerp (1.0f, 3.0f, density);
-        const float at = 1 - std::exp (-1 / (0.045f * sr)), re = 1 - std::exp (-1 / (0.32f * sr)), mk = std::pow (0.5f / thr, 0.55f * ratio);
+        const float lowG = dbToGain (4.0f * weight), thr = lerp (0.5f, 0.12f, density), ratio = 1 - 1 / lerp (1.0f, 3.0f, density);
+        const float at = 1 - std::exp (-1 / (0.07f * sr)), re = 1 - std::exp (-1 / (0.45f * sr)), mk = std::pow (0.5f / thr, 0.55f * ratio);
         for (int s = 0; s < n; ++s)
         {
             const float l0 = lp[0][1].lp (lp[0][0].lp (L[s])), r0 = lp[1][1].lp (lp[1][0].lp (R[s])), hl = L[s] - l0, hr = R[s] - r0;
             const float low = 0.5f * (l0 + r0) * lowG;                                                         // one solid centre
-            const float over = tone[0].lp (satTanh (low * drv) - low) * 0.35f * weight;                       // overtones of the low end
-            const float body = lerp (low, satTanh (low * 1.3f) * 0.85f, 0.6f * weight); float l = lerp (l0, body, std::min (1.0f, weight * 4)) + hl + over, r = lerp (r0, body, std::min (1.0f, weight * 4)) + hr + over;
-            const float x = std::max (std::fabs (l), std::fabs (r)); env += (x - env) * (x > env ? at : re);
-            const float want = env > thr ? std::pow (env / thr, -ratio) : 1.0f; gain += (want - gain) * 0.004f;
+            // Overtones in constant proportion to the low end, whatever its level: audible on small speakers, never overloaded.
+            lowEnv += (low * low - lowEnv) * at; const float over = tone[0].lp (low * std::fabs (low) / (std::sqrt (lowEnv) * 1.6f + 0.02f)) * 0.45f * weight;
+            float l = lerp (l0, low, std::min (1.0f, weight * 4)) + hl + over, r = lerp (r0, low, std::min (1.0f, weight * 4)) + hr + over;
+            const float x = std::max (std::fabs (l), std::fabs (r)); const float x2 = x * x; env += (x2 - env) * (x2 > env ? at : re); const float lv = std::sqrt (env) * 1.4f;
+            const float want = lv > thr ? std::pow (lv / thr, -ratio) : 1.0f; gain += (want - gain) * 0.004f;
             L[s] = l * gain * mk; R[s] = r * gain * mk;
         }
     }
-private: float sr = 48000, env = 0, gain = 1; OnePole lp[2][2], tone[2];
+private: float sr = 48000, env = 0, lowEnv = 0, gain = 1; OnePole lp[2][2], tone[2];
 };
 } // namespace tecton

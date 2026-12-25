@@ -43,7 +43,7 @@ TectonProcessor::TectonProcessor() : AudioProcessor (BusesProperties().withOutpu
     startTimerHz (30);
 }
 
-void TectonProcessor::prepareToPlay (double sr, int block) { engine.prepare (sr); monoSpare.assign ((size_t) jmax (block, 64), 0.0f); }
+void TectonProcessor::prepareToPlay (double sr, int block) { engine.prepare (sr); setLatencySamples (engine.latencySamples()); monoSpare.assign ((size_t) jmax (block, 64), 0.0f); }
 bool TectonProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
 
 void TectonProcessor::processBlock (AudioBuffer<float>& buf, MidiBuffer& midi)

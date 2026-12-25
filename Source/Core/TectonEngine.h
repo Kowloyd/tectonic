@@ -52,6 +52,7 @@ public:
     const Voice& voice (int i) const noexcept { return *voices[(size_t) i]; }
 
     void allNotesOff (bool hard) noexcept;
+    int latencySamples() const noexcept { return limiter.latency(); }
 
 private:
     void renderTick() noexcept;

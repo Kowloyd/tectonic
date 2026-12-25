@@ -62,7 +62,7 @@ public:
     }
 
 private:
-    struct State { float lp = 0, envFast = 0, envSlow = 0, bend = 0, hold = 0; Svf res; };
+    struct State { float lp = 0, envFast = 0, envSlow = 0, bend = 0, hold = 0, g = 0; Svf res; };
 
     template <class Ctx>
     unsigned connect (State& z, const float* s, int src, int dst, float amt, int type, float damp, const Ctx& c, EngineBase* const* eng,
@@ -104,7 +104,8 @@ private:
                 default: break;
             }
             z.lp += a * (sane (x) - z.lp);
-            const float o = satTanh (z.lp * 1.5f) * g * 3.0f;
+            z.g += (g - z.g) * 0.02f;
+            const float o = satTanh (z.lp * 1.5f) * z.g * 3.0f;
             f[(size_t) i] += o; pk = std::max (pk, std::fabs (o));
         }
         return pk > 2.0e-5f ? 1u << dst : 0u;

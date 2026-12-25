@@ -7,7 +7,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest supported macOS")
 if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
   set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Universal binary")
 endif()
-project(TECTON VERSION 1.2.0 LANGUAGES C CXX)
+project(TECTON VERSION 1.2.1 LANGUAGES C CXX)
 
 option(TECTON_BUILD_PLUGIN "Build VST3 / AU / Standalone (needs JUCE)" ON)
 option(TECTON_BUILD_TESTS "Build the automated tests and the offline renderer" ON)

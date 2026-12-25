@@ -16,7 +16,7 @@ public:
     void noteOn (const EngineContext& c, bool strikeIt) noexcept override
     {
         const int m = (int) p (c, C_Model);
-        if (m != model || ! awake) { model = m; body.setModel (membraneModes (m), 131u + (uint32_t) m); move = 0; last = 0; }
+        if (m != model || ! awake) { model = m; body.setModel (membraneModes (m), 131u + (uint32_t) m); move = 0; last = 0; rubF = 0; }
         rng.seed (c.freeSeed + 77); pulse.seed (c.freeSeed + 13); pulse.reset(); asp.seed (c.freeSeed + 15); env = 0;
         wake(); driven = strikeIt;
         if (strikeIt) strike (c, std::pow (c.vel, 1.3f), 0); else place (c);
@@ -54,12 +54,12 @@ public:
         const bool rubbed = (int) p (c, mem::ExcType) == 3;
         brush *= std::exp (-c.dt() / 0.055f);
         const float rub = (rubbed && driven ? faultDrive (c) * env * p (c, mem::Exc) * (0.4f + 0.6f * c.vel + c.press) * energy (c) : 0.0f) + brush;
-        asp.set (lerp (250.0f, 2600.0f, p (c, mem::Noise)), 0.55f, 1.0f, sr);
+        asp.set (lerp (250.0f, 2600.0f, p (c, mem::Noise)), 0.95f, 1.0f, sr);
         const float cas = clamp01 (m.cascade * (0.4f + inst)) * 0.09f, rubG = 1.2f * std::sqrt (body.fundamentalLoss());
         float peak = 0;
         for (int i = 0; i < kTick; ++i)
         {
-            const float a = rub > 0.0005f ? asp.next() * rub * rubG : 0.0f;
+            const float a = rub > 0.0005f || rubF > 0.0005f ? asp.next() * (rubF += (rub - rubF) * 0.03f) * rubG : 0.0f;
             float x = pulse.next() + a + force[i] * couple;
             const float g0 = x;
             // Cubic exchange. Only the lowest modes give and only the upper ones receive, so there is no loop that could sustain itself.
@@ -73,6 +73,6 @@ public:
     }
 private:
     void place (const EngineContext& c) noexcept { body.setPosition (clamp01 (p (c, mem::Pos) + 0.1f * p (c, mem::Inst) * rng.bi()), 0.45f, material (c, mem::Mat), 0.15f); }
-    ModalObject body; ContactPulse pulse; AsperityStream asp; Rng rng; int model = -1; float move = 0, last = 0, brush = 0; bool driven = true;
+    ModalObject body; ContactPulse pulse; AsperityStream asp; Rng rng; int model = -1; float move = 0, last = 0, brush = 0, rubF = 0; bool driven = true;
 };
 } // namespace tecton

@@ -275,22 +275,33 @@ public:
 private: float sr = 48000, ph = 0, ph2 = 0, wid = 1, gl = 1, gr = 1; DelayBuf d[2];
 };
 
-/** Safety limiter: instant attack, smooth release, output never above 0.98. */
+/** Safety limiter with 3 ms of look-ahead. The gain is already down when a peak arrives and it moves in a smooth ramp,
+    so a rupture is held back instead of cut off. Output never above 0.98. */
 class Limiter
 {
 public:
-    void prepare (float s) noexcept { rel = 1 - std::exp (-1 / (0.12f * s)); g = 1; }
+    void prepare (float s)
+    {
+        len = std::max (8, (int) (0.003f * s)); rel = 1 - std::exp (-1 / (0.16f * s)); dl.assign ((size_t) len, 0.0f); dr = dl; box.assign ((size_t) len, 1.0f); need.assign ((size_t) len + 1, 1.0f); when.assign ((size_t) len + 1, 0); reset();
+    }
+    void reset() noexcept { std::fill (dl.begin(), dl.end(), 0.0f); std::fill (dr.begin(), dr.end(), 0.0f); std::fill (box.begin(), box.end(), 1.0f); w = 0; head = tail = 0; now = 0; held = g = 1; sum = (double) len; }
+    int latency() const noexcept { return len; }
     void process (float* L, float* R, int n) noexcept
     {
-        for (int s = 0; s < n; ++s)
+        const int cap = len + 1;
+        for (int s = 0; s < n; ++s, ++now)
         {
-            L[s] = sane (L[s]); R[s] = sane (R[s]);
-            const float x = std::max (std::fabs (L[s]), std::fabs (R[s])), want = x > 0.9f ? 0.9f / x : 1.0f;
-            g = want < g ? want : g + (want - g) * rel;
-            L[s] = clampf (L[s] * g, -0.98f, 0.98f); R[s] = clampf (R[s] * g, -0.98f, 0.98f);
+            const float l = sane (L[s]), r = sane (R[s]), x = std::max (std::fabs (l), std::fabs (r)), want = x > 0.89f ? 0.89f / x : 1.0f;
+            while (head != tail && need[(size_t) ((tail + cap - 1) % cap)] >= want) tail = (tail + cap - 1) % cap;      // running minimum over the window
+            need[(size_t) tail] = want; when[(size_t) tail] = now; tail = (tail + 1) % cap;
+            if (now - when[(size_t) head] >= len) head = (head + 1) % cap;
+            const float m = need[(size_t) head]; held = m < held ? m : held + (m - held) * rel;
+            sum += held - box[(size_t) w]; box[(size_t) w] = held; g = std::min (1.0f, (float) (sum / len));             // moving average: a ramp as long as the look-ahead
+            const float ol = dl[(size_t) w], or_ = dr[(size_t) w]; dl[(size_t) w] = l; dr[(size_t) w] = r; w = (w + 1) % len;
+            L[s] = clampf (ol * g, -0.98f, 0.98f); R[s] = clampf (or_ * g, -0.98f, 0.98f);
         }
     }
     float gain() const noexcept { return g; }
-private: float g = 1, rel = 0.001f;
+private: std::vector<float> dl, dr, box, need; std::vector<int64_t> when; int len = 144, w = 0, head = 0, tail = 0; int64_t now = 0; float held = 1, g = 1, rel = 0.001f; double sum = 144;
 };
 } // namespace tecton

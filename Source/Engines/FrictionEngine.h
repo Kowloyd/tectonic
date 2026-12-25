@@ -21,7 +21,7 @@ public:
     void noteOn (const EngineContext& c, bool strikeIt) noexcept override
     {
         const int m = (int) p (c, C_Model);
-        if (m != model || ! awake) { model = m; body.setModel (frictionModes (m), 83u + (uint32_t) m); env = 0; }
+        if (m != model || ! awake) { model = m; body.setModel (frictionModes (m), 83u + (uint32_t) m); env = 0; kF = hF = sF = 0; fresh = false; }
         rng.seed (c.freeSeed + 57); asp.seed (c.freeSeed + 9); wander = 0;
         wake(); driven = strikeIt;
         body.setPosition (0.27f, 0.5f, material (c, fric::Mat));
@@ -58,21 +58,22 @@ public:
         const float base = rough * normal * (0.25f + std::fabs (speed)) * 0.16f, hit = base * std::min (srk, 55.0f * std::sqrt (loss));
         const float surf = s.direct * base * 1.4f;
         const float outG = 0.75f / std::sqrt (vb) * lerp (1.0f, 1.35f, nc);
+        if (fresh) { kF = K; hF = hit; sF = surf; fresh = false; } const float dk = (K - kF) / kTick, dh = (hit - hF) / kTick, ds = (surf - sF) / kTick;
         for (int i = 0; i < kTick; ++i)
         {
-            const float a = asp.next();
+            kF += dk; hF += dh; sF += ds; const float a = asp.next();
             const float vRel = vb - body.contactVelocity() * 2.0f;
             const float n = std::max (0.0f, 1.0f + rough * a * 0.8f);                 // asperities lift the contact
-            const float f = K * n * stick * stribeck (vRel, vs, kin);
-            const float x = clampf (f + hit * a, -0.8f, 0.8f) + force[i] * couple;
+            const float f = kF * n * stick * stribeck (vRel, vs, kin);
+            const float x = clampf (f + hF * a, -0.8f, 0.8f) + force[i] * couple;
             const float g[4] = { x, x, x, x };
             float l, r; body.step (g, l, r);
-            const float d = hp.hp (a) * surf;
+            const float d = hp.hp (a) * sF;
             L[i] = (l + d) * outG; R[i] = (r + d) * outG;
         }
         hp.setCutoff (350.0f, sr);
     }
 private:
-    ModalObject body; AsperityStream asp; OnePole hp; Rng rng; int model = -1; float wander = 0, burst = 0; bool driven = true;
+    ModalObject body; AsperityStream asp; OnePole hp; Rng rng; int model = -1; float wander = 0, burst = 0, kF = 0, hF = 0, sF = 0; bool fresh = true; bool driven = true;
 };
 } // namespace tecton

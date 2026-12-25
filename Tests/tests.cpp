@@ -116,7 +116,7 @@ static void testVoices()
     { Rig r; r.only ({ Resonator }); r.cc (64, 127); r.on (60); r.run (0.05); r.off (60); r.run (0.05); CHECK (r.e.voice (0).gate, "hold"); r.cc (64, 0); r.run (0.05); CHECK (! r.e.voice (0).gate, "hold released"); }
     { Rig r; r.only ({ Resonator }); r.set ("voice.max", 1); r.on (60); r.run (0.05); r.on (62); r.off (62); r.off (60); r.run (0.1); CHECK (! r.e.voice (0).gate, "note off during a steal must not hang"); }
     // Stealing must not click: no jump larger than the signal itself makes.
-    { Rig r; r.only ({ Resonator }); r.set ("reso.bright", 0).set ("voice.max", 1); r.on (48); r.run (0.3); float a = 0, b = 0; for (size_t i = 10000; i < r.L.size(); ++i) a = std::max (a, std::fabs (r.L[i] - r.L[i - 1])); const size_t n = r.L.size(); r.on (55, 60); r.run (0.004); for (size_t i = n; i < r.L.size(); ++i) b = std::max (b, std::fabs (r.L[i] - r.L[i - 1])); CHECK (b < a * 4 + 0.01f, "click %.4f vs %.4f", b, a); }
+    { Rig r; r.only ({ Resonator }); r.set ("reso.bright", 0).set ("voice.max", 1); r.on (48); r.run (0.3); float a = 0, b = 0; for (size_t i = 10000; i < r.L.size(); ++i) a = std::max (a, std::fabs (r.L[i] - r.L[i - 1])); const size_t n = r.L.size(); r.on (55, 60); r.run (0.008); for (size_t i = n; i < r.L.size(); ++i) b = std::max (b, std::fabs (r.L[i] - r.L[i - 1])); CHECK (b < a * 4 + 0.01f, "click %.4f vs %.4f", b, a); }
 }
 static void testMidi()
 {

@@ -16,7 +16,7 @@ public:
         const uint32_t seed = p (c, mot::Det) > 0.5f ? c.seed : c.freeSeed;
         rng.seed (seed + 1); asp.seed (seed + 2);
         for (int i = 0; i < 3; ++i) { pulse[i].reset(); pulse[i].seed (seed + 3 + (uint32_t) i); }
-        if (! awake) { signal = 0; panL = panR = 1; }
+        if (! awake) { signal = 0; rubF = 0; panL = panR = 1; }
         env = 0; wake(); running = strikeIt; hot = c.vel; launch (c);
     }
     void strike (const EngineContext& c, float e, int offset) noexcept override   // a push from outside
@@ -45,7 +45,7 @@ public:
         const float rub = roll * 0.05f * srk;
         for (int i = 0; i < kTick; ++i)
         {
-            const float a = rub > 1.0e-5f ? asp.next() * rub : 0.0f, f = force[i] * couple + a;
+            const float a = rub > 1.0e-5f || rubF > 1.0e-5f ? asp.next() * (rubF += (rub - rubF) * 0.03f) : 0.0f, f = force[i] * couple + a;
             const float g[4] = { pulse[0].next() + f, pulse[1].next() + f * 0.7f, pulse[2].next() + f * 0.5f, 0 };
             float l, r; body.step (g, l, r);
             panL += sl; panR += sg;
@@ -230,6 +230,6 @@ private:
 
     ModalObject body; ContactPulse pulse[3]; AsperityStream asp; Rng rng; Ball ball[6];
     int model = -1, tooth = -1, rattle = 0; bool running = false;
-    float phase = 0, speed = 0, spin = 0, angle = 0, omega = 0, next = 0, rattleE = 0, clock = 0, roll = 0, signal = 0, hot = 1, panL = 1, panR = 1;
+    float phase = 0, speed = 0, spin = 0, angle = 0, omega = 0, next = 0, rattleE = 0, clock = 0, roll = 0, rubF = 0, signal = 0, hot = 1, panL = 1, panR = 1;
 };
 } // namespace tecton

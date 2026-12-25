@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 – čist zvuk
+- Limiter gleda 3 ms unaprijed i spušta jačinu glatko; kašnjenje se prijavljuje hostu.
+- Udarci i krhotine se nikad ne prekidaju; mikrokontakti imaju trajanje.
+- Spori, teški kontakti trenja guraju umjesto da tikću: nestalo je stalno pucketanje.
+- Bas je linearan do izlaza; gornji tonovi se dodaju jednom, srazmjerno. Konstrukcija i tlo više ne krče.
+- Sile trenja, gudala, membrane i matrice mijenjaju se postepeno, a ne u koracima.
+- Manje i krupnijih krhotina.
+
 ## 1.2.0 – TECTONICS
 - Simulacija rasjeda (64 bloka, seizmički ciklus): napon raste, veliki lom, naknadni potresi. Pokreće svih šest generatora dok je tipka pritisnuta.
 - Tlo (tijelo od oko 27 Hz), krhotine, zajednička konstrukcija čija visina prati napon, spori drift svih objekata, Weight i Density na izlazu.

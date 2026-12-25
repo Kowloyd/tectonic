@@ -34,7 +34,7 @@ void TectonEngine::reset() noexcept
     for (auto* b : { &outL, &outR, &busA, &busB }) for (auto& x : *b) x.fill (0.0f);
     for (auto& b : bodies) b.reset();
     structure.reset(); weight.reset();
-    reverb.reset(); delay.reset(); sat.reset(); spectral.reset(); transient.reset(); spatial.reset(); dc[0].reset(); dc[1].reset(); sequencer.reset();
+    limiter.reset(); reverb.reset(); delay.reset(); sat.reset(); spectral.reset(); transient.reset(); spatial.reset(); dc[0].reset(); dc[1].reset(); sequencer.reset();
     avail = 0; stackN = 0; counter = 0; lastNote = -1; snapshot(); fxIdleRev = fxIdleDly = 1 << 20;
     for (int e = 0; e < kNumEngines; ++e) muteG[e] = 1;
     for (int i = 0; i < 16; ++i) { chBend[i] = chPress[i] = 0; chTimb[i] = 0.5f; rpn[i] = -1; }

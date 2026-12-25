@@ -10,7 +10,7 @@ public:
     void noteOn (const EngineContext& c, bool strikeIt) noexcept override
     {
         const int m = (int) p (c, C_Model);
-        if (m != model || ! awake) { model = m; body.setModel (resonatorModes (m), 47u + (uint32_t) m); amp = 0; last = 0; flutter = sway = 0; }
+        if (m != model || ! awake) { model = m; body.setModel (resonatorModes (m), 47u + (uint32_t) m); amp = 0; last = 0; flutter = sway = bowF = hissF = raspF = 0; }
         rng.seed (c.freeSeed + 7); pulse.seed (c.freeSeed + 3); pulse.reset(); env = 0;
         wake(); driven = strikeIt;
         if (strikeIt) strike (c, std::pow (c.vel, 1.2f) * (1.0f - 0.85f * p (c, reso::Exc)), 0);
@@ -48,11 +48,13 @@ public:
         const float bow = drive > 0.0005f ? target * (loss * 1.6f + catchUp * 25.0f / sr) : 0.0f;
         const float slope = 7.0f / std::max (target, 0.02f);
         const float hiss = drive * std::sqrt (loss) * lerp (0.10f, 0.45f, p (c, reso::Bright)), bloom = body.bloom (mat), rasp = target * lerp (0.05f, 0.20f, p (c, reso::Bright));
+        const float db = (bow - bowF) / kTick, dhs = (hiss - hissF) / kTick, drs = (rasp - raspF) / kTick;
         for (int i = 0; i < kTick; ++i)
         {
             float x = pulse.next() + force[i] * couple;
             float stick = 0;
-            if (bow > 0) { const float s = satTanh (last * slope), h = lp.lp (rng.bi()); x += bow * s + hiss * h; stick = hp.hp (s * (1.0f + 1.2f * h)) * rasp; }   // the bow itself is heard, not only the body
+            bowF += db; hissF += dhs; raspF += drs;
+            if (bow > 0 || bowF > 1.0e-9f) { const float s = satTanh (last * slope), h = lp.lp (rng.bi()); x += bowF * s + hissF * h; stick = hp.hp (s * (1.0f + 1.2f * h)) * raspF; }   // the bow itself is heard, not only the body
             const float v = clampf (body.lowModes(), -1.5f, 1.5f), up = bloom * v * v;
             const float g[4] = { x, x + 0.4f * up, x + up, x + up };
             float l, r; last = body.step (g, l, r);
@@ -62,6 +64,6 @@ public:
         hp.setCutoff (std::min (2.2f * hz, 3000.0f), sr); lp.setCutoff (lerp (800.0f, 9000.0f, p (c, reso::Bright)), sr);
     }
 private:
-    ModalObject body; ContactPulse pulse; Rng rng; OnePole lp, hp; int model = -1; float flutter = 0, sway = 0, last = 0, amp = 0; bool driven = true;
+    ModalObject body; ContactPulse pulse; Rng rng; OnePole lp, hp; int model = -1; float flutter = 0, sway = 0, bowF = 0, hissF = 0, raspF = 0, last = 0, amp = 0; bool driven = true;
 };
 } // namespace tecton
