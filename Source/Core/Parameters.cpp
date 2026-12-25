@@ -352,6 +352,8 @@ std::vector<ParamDef> build()
     B.f ("casc", "Cascade", 0.7f, "How much stress a slipping block hands on. High values let small slips grow into long ruptures.");
     B.f ("rough", "Fault Roughness", 0.5f, "Uneven strength of the fault: regular or unpredictable.");
     B.f ("strain", "Strain", 0.4f, "Stress stretches everything: pitch climbs under load and falls when the fault gives way.");
+    B.f ("judder", "Judder", 0.0f, "The plate tears loose in heavy, almost even jerks instead of one slide, and ends with a last blow after a pause.");
+    B.f ("jrate", "Judder Rate", 7.4f, "Jerks per second.", PFmt::Hz, 1.5f, 20, 0.5f);
     B.f ("ground", "Ground", 0.6f, "Level of the ground itself, a huge body from about 27 Hz.");
     B.f ("gdec", "Ground Decay", 4.0f, "How long the ground keeps shaking.", PFmt::Seconds, 0.2f, 20, 0.4f);
     B.f ("debris", "Debris", 0.5f, "Rock and metal that crack, crush and fall with every rupture.");

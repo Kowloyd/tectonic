@@ -140,9 +140,9 @@ Korisnički preseti su tekstualni `.tecton` fajlovi. MPE, opseg pitch benda, kri
     119  Cinematic Textures     Magnetic Storm
     120  Cinematic Textures     Clockwork Night
     121  Cinematic Textures     Dead Radio
-    122  Cinematic Textures     Iron Lung
-    123  Cinematic Textures     Vault Opening
-    124  Cinematic Textures     Black Sand
+    122  Cinematic Textures     Grinding Plates
+    123  Cinematic Textures     Locked Giant
+    124  Cinematic Textures     Teeth of the Fault
     125  Rhythmic Machines      Assembly Line
     126  Rhythmic Machines      Printing Press
     127  Rhythmic Machines      Sixteen Pistons

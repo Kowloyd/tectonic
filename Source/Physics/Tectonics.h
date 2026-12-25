@@ -19,29 +19,29 @@ public:
     static constexpr int N = 64;
     struct Event { float energy = 0, pos = 0; bool main = false; };
     std::array<Event, 2> events {}; int numEvents = 0;
-    float slip = 0, stress = 0.5f, rupture = 0;
+    float slip = 0, stress = 0.5f, rupture = 0, jerk = 0, fall = 0;     // jerk: 0..1 force of the present jerk; fall: progress of the train
 
     void start (uint32_t seed) noexcept
     {
         rng.seed (seed); numEvents = 0; slip = rupture = 0; moment = size = 0; gap = 0; quiet = 1000; big = false;
-        locked = true; charge = 0.45f; limit = 0.9f + 0.3f * rng.uni(); burst = 0; mood = 1;
+        jerk = fall = 0; jAge = 9; last = false; train = 0; locked = true; charge = 0.45f; limit = 0.9f + 0.3f * rng.uni(); burst = 0; mood = 1;
         for (int i = 0; i < N; ++i) { weak[i] = rng.uni() < 0.14f; th[i] = 0.8f + 0.4f * rng.uni(); s[i] = th[i] * (0.35f + 0.62f * rng.uni()); }
         stress = 0.5f;
     }
     /** load: stress per second. alpha: share handed to the neighbours (1 = nothing is lost). */
-    void tick (float load, float alpha, float rough, float dt) noexcept
+    void tick (float load, float alpha, float rough, float judder, float jrate, float dt) noexcept
     {
         numEvents = 0; float m = 0, where = 0;
         // Seismic cycle. Locked: only weak spots creak while the charge grows. Then the whole fault lets go for a while.
         mood += (0.35f + 1.5f * rng.uni() - mood) * std::min (1.0f, dt * 0.35f); load *= mood;
         bool release = false;
-        if (locked) { charge += load * 1.9f * dt; if (charge >= limit) { locked = false; release = true; burst = 0.7f + 2.6f * rng.uni(); } }
+        if (locked) { charge += load * 1.9f * dt; if (charge >= limit) { locked = false; release = true; burst = 0.7f + 2.6f * rng.uni(); if (judder > 0.01f) { burst = 1.0f + 1.3f * rng.uni() + (rng.uni() < 0.25f ? 1.2f : 0.0f); train = burst; jWait = 0; jAge = 9; last = rng.uni() < 0.85f; } } }
         else { charge *= 1.0f - std::min (1.0f, dt * 1.6f); burst -= dt; if (burst <= 0) { locked = true; limit = 0.75f + 0.5f * rng.uni(); charge = std::max (charge, 0.08f); } } float add[N] {};
         for (int i = 0; i < N; ++i)
         {
             s[i] += load * dt * (0.6f + 0.8f * hash01 ((uint32_t) i, 7, 7, 7));
             const float hold = locked && ! weak[i] ? 1.0f + 1.6f * limit : 1.0f;
-            if (s[i] >= th[i] * hold)
+            if (s[i] >= th[i] * hold && (locked || judder < 0.99f || weak[i]))
             {
                 const float rest = 0.12f * rng.uni(), drop = s[i] - rest; s[i] = rest;
                 th[i] = 1.0f + rough * 0.75f * rng.bi();                                  // the new contact is not the old one
@@ -52,17 +52,67 @@ public:
         for (int i = 0; i < N; ++i) { s[i] += add[i]; if (locked) s[i] = std::min (s[i], 2.4f * th[i]); }
         stress += (0.12f + 0.88f * std::min (1.0f, charge / limit) - stress) * std::min (1.0f, dt * (locked ? 6.0f : 3.0f));
         if (m > 0) { size += m; moment += m; pos = where / (m * (float) N); quiet = 0; } else if (++quiet > 6) { size = 0; big = false; }
-        const float want = std::min (1.6f, m * 0.45f); slip += (want - slip) * std::min (1.0f, dt * (want > slip ? 160.0f : 7.0f));
+        const float want = std::min (1.6f, m * 0.45f * (1.0f - 0.85f * judder)); slip += (want - slip) * std::min (1.0f, dt * (want > slip ? 160.0f : 7.0f));
         rupture += (std::min (1.0f, size / 16.0f) - rupture) * std::min (1.0f, dt * (size > 0 ? 60.0f : 1.2f));
         gap -= dt;
-        if (moment > 0 && gap <= 0) { events[(size_t) numEvents++] = { std::min (1.3f, 0.22f * std::sqrt (moment) + 0.05f * size), pos, false }; moment = 0; gap = 0.004f + 0.05f * rng.uni() * rng.uni(); }
+        if (locked && moment > 0) moment *= 1.0f - 0.6f * judder;
+        if (moment > 0 && gap <= 0 && (locked || judder < 0.5f)) { events[(size_t) numEvents++] = { std::min (1.3f, 0.22f * std::sqrt (moment) + 0.05f * size), pos, false }; moment = 0; gap = 0.004f + 0.05f * rng.uni() * rng.uni(); }
+        if (judder > 0.01f) { jerks (judder, jrate, dt); if (! locked) return; }
         if (release) { events[0] = { 1.3f, 0.3f + 0.4f * rng.uni(), true }; numEvents = 1; slip = 1.4f; rupture = 1; big = true; next = 14; }
         else if (! big && size > 9.0f) { big = true; events[(size_t) numEvents++] = { 1.0f, pos, true }; }
         else if (big && size > next) { events[(size_t) std::min (numEvents, 1)] = { 0.8f, pos, true }; numEvents = std::min (2, numEvents + 1); next = size * 1.9f; }
         if (! big) next = 20.0f;
     }
 private:
+    /** Macroscopic stick-slip. The intervals tighten a little towards the middle, no two are equal, the force swells and dies away. */
+    void jerks (float amount, float rate, float dt) noexcept
+    {
+        jAge += dt; const float width = 0.095f * std::pow (7.4f / rate, 0.6f);
+        if (! locked && train > 0)
+        {
+            fall = 1.0f - std::max (0.0f, burst) / train; jWait -= dt;
+            if (jWait <= 0 && burst > 0.05f)
+            {
+                const float arc = std::sin (kPi * clampf (0.18f + 0.72f * fall, 0, 1)); jForce = amount * (0.5f + 0.5f * arc) * (0.8f + 0.2f * rng.uni()); jAge = 0;
+                jWait = (1.0f - 0.10f * arc + 0.10f * rng.bi()) / rate + (rng.uni() < 0.06f ? 0.6f / rate : 0.0f);
+                numEvents = 1; events[0] = { 0.75f * jForce, 0.2f + 0.6f * rng.uni(), true }; endWait = (3.2f + 1.2f * rng.uni()) / rate;
+            }
+        }
+        else if (last && locked) { endWait -= dt; if (endWait <= 0) { last = false; jForce = 0.8f * amount; jAge = 0; numEvents = 1; events[0] = { 1.0f * amount, 0.5f, true }; } }
+        const float ph = jAge / width; jerk = ph < 1 ? jForce * 0.5f * (1 - std::cos (kTwoPi * std::sqrt (ph))) : 0.0f;      // fast bite, slower let-go
+        slip = std::max (slip * (1 - std::min (1.0f, dt * 22.0f * amount)), jerk * 1.3f); rupture = std::max (rupture, jerk);
+    }
+    float jWait = 0, jAge = 9, jForce = 0, endWait = 0, train = 0; bool last = false;
     float s[N] {}, th[N] {}, moment = 0, size = 0, gap = 0, pos = 0.5f, next = 20; int quiet = 0; bool big = false, locked = true, weak[N] {}; float charge = 0, limit = 1, burst = 0, mood = 1; Rng rng;
+};
+
+/** The voice of a jerk: crushed rock forced through a narrow gap. Rough pulses and noise, strongest between 100 and 500 Hz,
+    falling in pitch as the plate comes to rest, with the same movement an octave below for the mass. */
+class Grind
+{
+public:
+    void start (uint32_t seed) noexcept { rng.seed (seed + 5); for (auto& b : f) for (auto& q : b) q.reset(); env = ph = ph2 = 0; per = 1; lp[0] = lp[1] = 0; level = 0; }
+    void render (float jerk, float fall, float noteHz, float gain, float sr, float* L, float* R) noexcept
+    {
+        if (jerk < 1.0e-5f && env < 1.0e-5f) { level *= 0.95f; return; }
+        float hz = noteHz; while (hz > 98.0f) hz *= 0.5f; while (hz < 49.0f) hz *= 2.0f; hz *= 1.55f * std::exp2 (-0.9f * fall);
+        for (int c = 0; c < 2; ++c) { const float d = c ? 1.06f : 0.95f; f[c][0].set (hz * 1.25f * d, 0.9, sr); f[c][1].set (285.0f * d * (1.0f - 0.25f * fall), 0.9, sr); f[c][2].set (520.0f * d * (1.0f - 0.2f * fall), 1.1, sr); }
+        const float step = (jerk - env) / kTick, k = std::sqrt (sr / 48000.0f), a = 1 - std::exp (-kTwoPi * (900.0f + 1300.0f * jerk) / sr); float pk = 0;
+        for (int i = 0; i < kTick; ++i)
+        {
+            env += step; ph += hz * per / sr; if (ph >= 1) { ph -= 1; per = 0.78f + 0.44f * rng.uni(); amp = 0.6f + 0.4f * rng.uni(); } ph2 += 0.5f * hz / sr; if (ph2 >= 1) ph2 -= 1;
+            const float puff = amp * (ph < 0.55f ? std::sin (kPi * ph / 0.55f) : 0.0f), sub = std::sin (kTwoPi * ph2), n0 = rng.bi() * k, n1 = rng.bi() * k; float o[2];
+            for (int c = 0; c < 2; ++c)
+            {
+                const float x = (puff - 0.35f) * 0.45f + (1.0f + 3.4f * puff) * (c ? 0.88f * n0 + 0.47f * n1 : 0.88f * n0 - 0.47f * n1);
+                lp[c] += a * (x - lp[c]); o[c] = (0.40f * f[c][0].bandpass (lp[c]) + 6.5f * f[c][1].bandpass (lp[c]) + 7.0f * f[c][2].bandpass (lp[c]) + 0.15f * sub) * env;
+            }
+            L[i] += o[0] * gain; R[i] += o[1] * gain; pk = std::max (pk, std::fabs (o[0]));
+        }
+        level = std::max (pk, level * 0.95f);
+    }
+    float level = 0;
+private: Rng rng; Svf f[2][3]; float env = 0, ph = 0, ph2 = 0, per = 1, amp = 1, lp[2] {};
 };
 
 class GroundBody

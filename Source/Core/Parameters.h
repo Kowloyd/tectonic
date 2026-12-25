@@ -63,7 +63,7 @@ enum FxP { X_RevOn, X_RevType, X_RevDecay, X_RevDamp, X_RevWidth, X_RevFreeze, X
            X_TrOn, X_TrAtk, X_TrSus, X_TrDec, X_TrSens, X_TrMix,
            X_SzOn, X_SzWidth, X_SzBal, X_SzPan, X_SzMove, X_SzRate, X_SzMod, kNumFx };
 constexpr int kFx = kLane + kNumLanes * kLaneFields;
-enum TecP { T_On, T_Plate, T_Cascade, T_Rough, T_Strain, T_Ground, T_GDecay, T_Debris, T_DSize, T_Struct, T_SSize, T_SDecay, T_STone, T_Drift, T_DRate, T_Weight, T_Density, T_Level, kNumTec };
+enum TecP { T_On, T_Plate, T_Cascade, T_Rough, T_Strain, T_Judder, T_JRate, T_Ground, T_GDecay, T_Debris, T_DSize, T_Struct, T_SSize, T_SDecay, T_STone, T_Drift, T_DRate, T_Weight, T_Density, T_Level, kNumTec };
 constexpr int kTec = kFx + kNumFx;
 constexpr int kMaster = kTec + kNumTec;
 constexpr int kNumParams = kMaster + 1;

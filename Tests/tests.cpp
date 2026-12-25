@@ -167,8 +167,10 @@ static void testTectonics()
 {
     // The fault behaves like one: many small ruptures, few large ones, and more of the large ones with more cascade.
     int small[2] = { 0, 0 }, large[2] = { 0, 0 };
-    for (int k = 0; k < 2; ++k) { Fault f; f.start (5); for (int i = 0; i < 1500 * 120; ++i) { f.tick (0.25f, k ? 0.88f : 0.5f, 0.5f, 32 / 48000.0f); for (int e = 0; e < f.numEvents; ++e) ++(f.events[(size_t) e].main ? large : small)[k]; } }
+    for (int k = 0; k < 2; ++k) { Fault f; f.start (5); for (int i = 0; i < 1500 * 120; ++i) { f.tick (0.25f, k ? 0.88f : 0.5f, 0.5f, 0, 7, 32 / 48000.0f); for (int e = 0; e < f.numEvents; ++e) ++(f.events[(size_t) e].main ? large : small)[k]; } }
     CHECK (small[1] > 5 * large[1] && large[1] >= 3 && large[1] > large[0] + 5, "small %d %d, large %d %d", small[0], small[1], large[0], large[1]);
+    { Fault f; f.start (9); int n = 0; float t = 0, prev = 0; std::vector<float> gaps; for (int i = 0; i < 1500 * 40; ++i) { f.tick (0.2f, 0.7f, 0.5f, 1, 7.4f, 32 / 48000.0f); t += 32 / 48000.0f; for (int e = 0; e < f.numEvents; ++e) if (f.events[(size_t) e].main) { ++n; gaps.push_back (t - prev); prev = t; } }
+      int even = 0; for (float g : gaps) even += g > 0.1f && g < 0.17f; CHECK (n > 20 && even > n / 2 && even < n, "judder: %d jerks, %d at the set rate", n, even); }
     // One held key keeps changing: no two seconds have the same spectrum. After release it comes to rest.
     Rig r; r.only ({ Impact, Friction }); r.set ("tec.on", 1).set ("tec.struct", 0.6f).set ("tec.weight", 0.6f).set ("tec.dens", 0.5f).set ("tec.drift", 0.6f); r.on (36); r.run (24); CHECK (r.finite() && r.peak() <= 0.981f, "level");
     std::vector<std::vector<double>> sp; for (int w = 2; w < 23; w += 3) { std::vector<double> v; double t = 0; for (double hz = 30; hz < 8000; hz *= 1.15) { v.push_back (goertzel (r.L, (size_t) (w * 48000), 40000, hz, 48000)); t += v.back(); } for (auto& x : v) x /= t; sp.push_back (v); }
@@ -179,7 +181,7 @@ static void testRealtime()
 {
     // Everything on, notes, controllers, sequencer, stealing: the audio path must never touch the heap.
     Rig r; r.only ({ 0, 1, 2, 3, 4, 5 }); for (int k = 0; k < kNumRoutes; ++k) r.e.setParam (kRoute + k * kRouteFields, 1); for (int x : { X_RevOn, X_DlyOn, X_SatOn, X_SpOn, X_TrOn }) r.e.setParam (kFx + x, 1);
-    r.set ("tec.on", 1).set ("tec.struct", 1).set ("tec.drift", 1).set ("tec.weight", 1); r.set ("seq.on", 1).set ("seq.gen", 1).set ("ms1.src", 1).set ("ms1.dst", 5).set ("ms1.amt", 0.4f); float a[512], b[512]; watching = true;
+    r.set ("tec.on", 1).set ("tec.judder", 0.6f).set ("tec.struct", 1).set ("tec.drift", 1).set ("tec.weight", 1); r.set ("seq.on", 1).set ("seq.gen", 1).set ("ms1.src", 1).set ("ms1.dst", 5).set ("ms1.amt", 0.4f); float a[512], b[512]; watching = true;
     for (int i = 0; i < 200; ++i) { r.on (36 + i % 40, 90); if (i % 3 == 0) r.off (36 + i % 40); r.cc (1, i % 128); r.bend (i * 40); r.e.process (a, b, 512); if (i == 150) r.e.requestReset(); } watching = false;
     CHECK (allocations == 0, "%ld allocations in the audio callback", allocations);
 }
@@ -227,7 +229,7 @@ static void testEveryParameter()
         r.set ("perf.motion", 0.4f);
         if (id == "seq.tempo") r.set ("seq.sync", 0); if (id == "seq.sync") r.set ("seq.tempo", 200);
         const auto has = [&] (const char* s) { return id.find (s) != std::string::npos; };
-        if (has ("tec.") || has (".fault")) r.set ("tec.on", 1).set ("tec.plate", 0.8f).set ("tec.struct", 0.4f).set ("tec.drift", 0.5f).set ("tec.weight", 0.3f).set ("tec.dens", 0.3f);
+        if (has ("tec.") || has (".fault")) r.set ("tec.on", 1).set ("tec.judder", 0.5f).set ("tec.plate", 0.8f).set ("tec.struct", 0.4f).set ("tec.drift", 0.5f).set ("tec.weight", 0.3f).set ("tec.dens", 0.3f);
         const int slotSrc[] = { MS_Lfo1, MS_Lfo2, MS_Env1, MS_Env2, MS_Rand1, MS_Rand2, MS_SH, MS_Vel, MS_Press, MS_Key, MS_Wheel, MS_Motion }; for (int s = 0; s < 12; ++s) { const int b = kSlot + s * kSlotFields; r.e.setParam (b + S_Src, (float) slotSrc[s]); r.e.setParam (b + S_Dst, 1); r.e.setParam (b + S_Amt, 0.12f); }
         if (has ("div") && has ("mod.l")) { r.set ("mod.l1sync", 1).set ("mod.l2sync", 1); } if (has ("trig") && has ("mod.l")) { r.set ("mod.l1sync", 0); } if (id == "fx.dlydiv") { r.set ("fx.dlysync", 1); r.e.setTransport (240, false, 0, false); }
         if (id == "mot.div") r.set ("mot.sync", 1); if (has ("voice.uni") || has ("detune")) r.set ("voice.mode", 3); if (has ("chord")) r.set ("voice.mode", 4); if (has ("glide")) r.set ("voice.mode", 1); if (has ("steal")) r.set ("voice.max", 2);
