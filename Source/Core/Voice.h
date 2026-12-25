@@ -88,7 +88,7 @@ public:
         if (wantTec && tecOn)
         {
             const bool moving = gate || gp[kPerf + F_Hold] > 0.5f; plate += ((moving ? 1.0f : 0.0f) - plate) * std::min (1.0f, dt * (moving ? 4.0f : 0.7f));
-            fault.tick (plate * 0.012f * std::exp2 (6.0f * tp[T_Plate] + 1.5f * press) * (0.55f + 0.6f * vel), 0.40f + 0.53f * tp[T_Cascade], tp[T_Rough], tp[T_Judder], pulseRate (tp, g), dt, tp[T_JHold] > 0.5f && moving);
+            fault.tick (plate * 0.012f * std::exp2 (6.0f * tp[T_Plate] + 1.5f * press) * (0.55f + 0.6f * vel), 0.40f + 0.53f * tp[T_Cascade], tp[T_Rough], tp[T_Judder], pulseRate (tp, g), dt, tp[T_JHold] > 0.5f && moving, (int) tp[T_JChar]);
         }
         else { fault.numEvents = 0; fault.slip *= 0.99f; }
         src[MS_Stress] = tecOn ? clamp01 (fault.stress) * 2 - 1 : 0; src[MS_Rupture] = tecOn ? fault.rupture : 0;
@@ -145,7 +145,7 @@ public:
             ground.render (c.noteHz, tp[T_GDecay] * c.ph.ringK * (gate ? 1.0f : 0.7f), fault.slip * (0.4f + 0.6f * vel) * c.ph.energyK, fault.stress * plate * (0.4f + 0.6f * vel), gg, sr, g.groundL->data(), g.groundR->data());
             peak = std::max (peak, ground.level * gg); alive |= ground.level > 2.0e-4f || plate > 0.02f;
         }
-        if (tecOn && g.debrisL && tp[T_Judder] > 0.001f) { grind.render (fault.jerk * (0.4f + 0.6f * vel), fault.fall, tp[T_JTone], 440.0f * semis (gliding - 69 + bend), 0.8f * (kill ? fade1 : 1.0f) * g.expr, sr, g.debrisL->data(), g.debrisR->data()); alive |= grind.level > 2.0e-4f; }
+        if (tecOn && g.debrisL && tp[T_Judder] > 0.001f) { grind.render ((int) tp[T_JChar], fault.jerk * (0.4f + 0.6f * vel), fault.fall, tp[T_JTone], 440.0f * semis (gliding - 69 + bend), 0.8f * (kill ? fade1 : 1.0f) * g.expr, sr, g.debrisL->data(), g.debrisR->data()); alive |= grind.level > 2.0e-4f; }
         if (tecOn && g.debrisL && (tp[T_Debris] > 0.001f || debris.level > 1.0e-4f)) { debris.render (fault.slip * (0.4f + 0.6f * vel), tp[T_Debris] * tp[T_Debris] * 2.2f * (kill ? fade1 : 1.0f) * g.expr, tp[T_DSize], sr, g.debrisL->data(), g.debrisR->data()); alive |= debris.level > 2.0e-4f; }
         if (kill) fade = fade1;
         loud = std::max (peak, loud * 0.9f);

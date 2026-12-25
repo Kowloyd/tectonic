@@ -25,6 +25,6 @@ std::string toText (const Preset&);
 bool fromText (const std::string&, Preset&);                     // false if it is not a TECTON preset; unknown lines are ignored
 
 const std::vector<std::string>& presetCategories();              // the eight factory categories
-const std::vector<Preset>& factoryPresets();                     // 200, built once from FactoryBank.inc
+const std::vector<Preset>& factoryPresets();                     // built once from FactoryBank.inc
 std::vector<std::string> factoryErrors();                        // problems found while reading the bank; empty in a healthy build
 } // namespace tecton

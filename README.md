@@ -1,6 +1,6 @@
 # TECTON – Kinetic Resonance Instrument
 
-Virtuelni instrument sa šest fizičkih modela (IMPACT, SPRING, FRICTION, RESONATOR, MEMBRANE, MOTION), simulacijom tektonskog rasjeda, matricom interakcija, 16 glasova, MPE podrškom, sekvencerom i 200 preseta. Bez semplova.
+Virtuelni instrument sa šest fizičkih modela (IMPACT, SPRING, FRICTION, RESONATOR, MEMBRANE, MOTION), simulacijom tektonskog rasjeda, matricom interakcija, 16 glasova, MPE podrškom, sekvencerom i 206 preseta. Bez semplova.
 
 Isti kod radi na **Windows x64, macOS (Apple Silicon + Intel) i Linux x64**. DSP jezgro (`Source/Core`, `Engines`, `Physics`, …) je čist C++20 bez ijedne zavisnosti; JUCE je samo omotač za VST3 / AU / Standalone.
 
@@ -43,12 +43,12 @@ Kopirajte cijeli `TECTON.vst3` (to može biti folder) i ponovo skenirajte plugin
 - **MENU**: veličina prozora 75–150 %, Init, All sound off.
 - MPE (npr. Osmose): ADVANCED → uključite MPE i postavite isti *MPE Bend Range* kao na kontroleru.
 
-## Stanje verzije 1.4.0
+## Stanje verzije 1.4.1
 
 - Zvučno jezgro je kompajlirano i testirano na Linuxu.
-- Nova stranica TECTONICS i plugin verzije 1.4.0 još nisu kompajlirani. Posljednji kompajliran plugin je 1.1.0 (Linux).
+- Nova stranica TECTONICS i plugin verzije 1.4.1 još nisu kompajlirani. Posljednji kompajliran plugin je 1.1.0 (Linux).
 - Windows i macOS još nisu kompajlirani.
-- Redizajnirano je 19 preseta u kategoriji *Cinematic Textures*; ostali čekaju novi zvučni pravac.
+- Redizajnirano je 25 preseta u kategoriji *Cinematic Textures*; ostali čekaju novi zvučni pravac.
 
 ## Dokumentacija
 

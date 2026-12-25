@@ -354,7 +354,8 @@ std::vector<ParamDef> build()
     B.f ("strain", "Strain", 0.4f, "Stress stretches everything: pitch climbs under load and falls when the fault gives way.");
     B.f ("judder", "Judder", 0.0f, "The plate tears loose in heavy, almost even jerks instead of one slide, and ends with a last blow after a pause.");
     B.f ("jrate", "Judder Rate", 7.4f, "Speed of the pulses. The motion wheel (CC1) speeds them up to four times.", PFmt::Hz, 0.5f, 20, 0.4f);
-    B.f ("jtone", "Judder Tone", 0.25f, "0%: deep and round. 100%: rough and grinding.");
+    B.c ("jchar", "Judder Character", 0, { "Round", "Gritty", "Raw" }, "Round: deep, with adjustable tone. Gritty and Raw: the two earlier, rougher voices.");
+    B.f ("jtone", "Judder Tone", 0.25f, "For the Round character. 0%: deep and round. 100%: rough and grinding.");
     B.b ("jsync", "Pulse Sync", false, "Locks the pulses to the tempo.");
     B.c ("jdiv", "Pulse Division", 10, kDivNames, "Length of one pulse when synchronised.");
     B.b ("jhold", "Keep Pulsing", false, "On: once torn loose, the plate goes on pulsing for as long as the key is held.");

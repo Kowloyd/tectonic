@@ -266,9 +266,9 @@ static void testSequencer()
 static void testPresets()
 {
     for (auto& e : factoryErrors()) CHECK (false, "%s", e.c_str());
-    const auto& bank = factoryPresets(); CHECK (bank.size() == 200, "%d presets", (int) bank.size());
-    std::map<std::string, int> n; std::set<std::string> names; for (auto& p : bank) { ++n[p.category]; names.insert (p.name); } CHECK (names.size() == 200, "names repeat");
-    const int want[] = { 30, 25, 20, 20, 30, 25, 25, 25 }; for (size_t i = 0; i < 8; ++i) CHECK (n[presetCategories()[i]] == want[i], "%s", presetCategories()[i].c_str());
+    const auto& bank = factoryPresets(); CHECK (bank.size() == 206, "%d presets", (int) bank.size());
+    std::map<std::string, int> n; std::set<std::string> names; for (auto& p : bank) { ++n[p.category]; names.insert (p.name); } CHECK (names.size() == 206, "names repeat");
+    const int want[] = { 30, 25, 20, 20, 36, 25, 25, 25 }; for (size_t i = 0; i < 8; ++i) CHECK (n[presetCategories()[i]] == want[i], "%s", presetCategories()[i].c_str());
     { Preset a = bank[42], b; a.step (2, 5, St_Pitch) = 7; CHECK (fromText (toText (a), b) && a.values == b.values && a.steps == b.steps && a.name == b.name && a.category == b.category, "text round trip"); Preset c; CHECK (! fromText ("rubbish", c) && ! fromText ("", c), "rejects foreign files"); CHECK (fromText ("TECTON-PRESET 1\nimp.dec=nan\nimp.force=99\nstep.9.9=1\nfoo", c) && c.values[(size_t) findParam ("imp.force")] == 1, "survives bad values"); }
     { TectonEngine e; apply (bank[7], e, false); auto c = capture (e); for (int i = 0; i < kNumParams; ++i) if (! isGlobalSetting (i)) CHECK (c.values[(size_t) i] == bank[7].values[(size_t) i], "%s", paramTable()[(size_t) i].id.c_str()); }
     // Render every preset: audible, not overloaded, and measurably different from all others.
@@ -280,7 +280,8 @@ static void testPresets()
         CHECK (r.finite() && db > -40 && db < -8, "%s: %.1f dB", p.name.c_str(), db);
         std::vector<double> v; double tot = 0; for (int w = 0; w < 3; ++w) for (double hz = 60; hz < 14000; hz *= 1.19) { const double m = std::sqrt (goertzel (r.L, (size_t) (w * 43200 + 200), 12000, hz, 48000)); v.push_back (m); tot += m * m; } for (auto& x : v) x /= std::sqrt (tot); f.push_back (v);
     }
-    double worst = 1; size_t wa = 0, wb = 0; for (size_t a = 0; a < f.size(); ++a) for (size_t b = a + 1; b < f.size(); ++b) { double dot = 0; for (size_t i = 0; i < f[a].size(); ++i) dot += f[a][i] * f[b][i]; const double d = 1 - dot; if (d < worst) { worst = d; wa = a; wb = b; } CHECK (d > 0.02, "%s and %s are nearly the same (%.4f)", bank[a].name.c_str(), bank[b].name.c_str(), d); }
+    double worst = 1; size_t wa = 0, wb = 0; for (size_t a = 0; a < f.size(); ++a) for (size_t b = a + 1; b < f.size(); ++b) { const auto stem = [&] (size_t i) { auto n = bank[i].name; for (const char* x : { " Gritty", " Raw" }) if (const auto q = n.find (x); q != std::string::npos) n.resize (q); return n; }; if (stem (a) == stem (b)) continue;      // deliberate variants of one sound
+        double dot = 0; for (size_t i = 0; i < f[a].size(); ++i) dot += f[a][i] * f[b][i]; const double d = 1 - dot; if (d < worst) { worst = d; wa = a; wb = b; } CHECK (d > 0.02, "%s and %s are nearly the same (%.4f)", bank[a].name.c_str(), bank[b].name.c_str(), d); }
     std::printf ("    loudest 400 ms per preset: %.1f to %.1f dBFS; closest pair %s / %s, distance %.3f\n", lo, hi, bank[wa].name.c_str(), bank[wb].name.c_str(), worst);
 }
 
