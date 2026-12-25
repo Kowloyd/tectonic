@@ -24,19 +24,19 @@ public:
     void start (uint32_t seed) noexcept
     {
         rng.seed (seed); numEvents = 0; slip = rupture = 0; moment = size = 0; gap = 0; quiet = 1000; big = false;
-        jerk = fall = 0; jAge = 9; last = false; train = 0; locked = true; charge = 0.45f; limit = 0.9f + 0.3f * rng.uni(); burst = 0; mood = 1;
+        jerk = fall = swell = 0; jAge = 9; last = false; train = 0; locked = true; charge = 0.45f; limit = 0.9f + 0.3f * rng.uni(); burst = 0; mood = 1;
         for (int i = 0; i < N; ++i) { weak[i] = rng.uni() < 0.14f; th[i] = 0.8f + 0.4f * rng.uni(); s[i] = th[i] * (0.35f + 0.62f * rng.uni()); }
         stress = 0.5f;
     }
     /** load: stress per second. alpha: share handed to the neighbours (1 = nothing is lost). */
-    void tick (float load, float alpha, float rough, float judder, float jrate, float dt) noexcept
+    void tick (float load, float alpha, float rough, float judder, float jrate, float dt, bool endless = false) noexcept
     {
         numEvents = 0; float m = 0, where = 0;
         // Seismic cycle. Locked: only weak spots creak while the charge grows. Then the whole fault lets go for a while.
         mood += (0.35f + 1.5f * rng.uni() - mood) * std::min (1.0f, dt * 0.35f); load *= mood;
         bool release = false;
-        if (locked) { charge += load * 1.9f * dt; if (charge >= limit) { locked = false; release = true; burst = 0.7f + 2.6f * rng.uni(); if (judder > 0.01f) { burst = 1.0f + 1.3f * rng.uni() + (rng.uni() < 0.25f ? 1.2f : 0.0f); train = burst; jWait = 0; jAge = 9; last = rng.uni() < 0.85f; } } }
-        else { charge *= 1.0f - std::min (1.0f, dt * 1.6f); burst -= dt; if (burst <= 0) { locked = true; limit = 0.75f + 0.5f * rng.uni(); charge = std::max (charge, 0.08f); } } float add[N] {};
+        if (locked) { charge += load * 1.9f * dt; if (charge >= limit) { locked = false; release = true; burst = 0.7f + 2.6f * rng.uni(); if (judder > 0.01f) { burst = std::min (16.0f, (8.0f + 9.0f * rng.uni() + (rng.uni() < 0.25f ? 8.0f : 0.0f)) / jrate); train = burst; jWait = 0; jAge = 9; last = rng.uni() < 0.85f; } } }
+        else { charge *= 1.0f - std::min (1.0f, dt * 1.6f); if (! (endless && judder > 0.01f)) burst -= dt; else { swell += dt * 0.055f; swell -= std::floor (swell); burst = train * (0.62f + 0.33f * std::cos (kTwoPi * swell)); } if (burst <= 0) { locked = true; limit = 0.75f + 0.5f * rng.uni(); charge = std::max (charge, 0.08f); } } float add[N] {};
         for (int i = 0; i < N; ++i)
         {
             s[i] += load * dt * (0.6f + 0.8f * hash01 ((uint32_t) i, 7, 7, 7));
@@ -67,7 +67,7 @@ private:
     /** Macroscopic stick-slip. The intervals tighten a little towards the middle, no two are equal, the force swells and dies away. */
     void jerks (float amount, float rate, float dt) noexcept
     {
-        jAge += dt; const float width = 0.095f * std::pow (7.4f / rate, 0.6f);
+        jAge += dt; const float width = 0.125f * std::pow (7.4f / rate, 0.75f);
         if (! locked && train > 0)
         {
             fall = 1.0f - std::max (0.0f, burst) / train; jWait -= dt;
@@ -79,10 +79,10 @@ private:
             }
         }
         else if (last && locked) { endWait -= dt; if (endWait <= 0) { last = false; jForce = 0.8f * amount; jAge = 0; numEvents = 1; events[0] = { 1.0f * amount, 0.5f, true }; } }
-        const float ph = jAge / width; jerk = ph < 1 ? jForce * 0.5f * (1 - std::cos (kTwoPi * std::sqrt (ph))) : 0.0f;      // fast bite, slower let-go
+        const float ph = jAge / width; jerk = ph < 1 ? jForce * 0.5f * (1 - std::cos (kTwoPi * std::pow (ph, 0.72f))) : 0.0f;      // fast bite, slower let-go
         slip = std::max (slip * (1 - std::min (1.0f, dt * 22.0f * amount)), jerk * 1.3f); rupture = std::max (rupture, jerk);
     }
-    float jWait = 0, jAge = 9, jForce = 0, endWait = 0, train = 0; bool last = false;
+    float swell = 0, jWait = 0, jAge = 9, jForce = 0, endWait = 0, train = 0; bool last = false;
     float s[N] {}, th[N] {}, moment = 0, size = 0, gap = 0, pos = 0.5f, next = 20; int quiet = 0; bool big = false, locked = true, weak[N] {}; float charge = 0, limit = 1, burst = 0, mood = 1; Rng rng;
 };
 
@@ -92,20 +92,20 @@ class Grind
 {
 public:
     void start (uint32_t seed) noexcept { rng.seed (seed + 5); for (auto& b : f) for (auto& q : b) q.reset(); env = ph = ph2 = 0; per = 1; lp[0] = lp[1] = 0; level = 0; }
-    void render (float jerk, float fall, float noteHz, float gain, float sr, float* L, float* R) noexcept
+    void render (float jerk, float fall, float tone, float noteHz, float gain, float sr, float* L, float* R) noexcept
     {
         if (jerk < 1.0e-5f && env < 1.0e-5f) { level *= 0.95f; return; }
-        float hz = noteHz; while (hz > 98.0f) hz *= 0.5f; while (hz < 49.0f) hz *= 2.0f; hz *= 1.55f * std::exp2 (-0.9f * fall);
-        for (int c = 0; c < 2; ++c) { const float d = c ? 1.06f : 0.95f; f[c][0].set (hz * 1.25f * d, 0.9, sr); f[c][1].set (285.0f * d * (1.0f - 0.25f * fall), 0.9, sr); f[c][2].set (520.0f * d * (1.0f - 0.2f * fall), 1.1, sr); }
-        const float step = (jerk - env) / kTick, k = std::sqrt (sr / 48000.0f), a = 1 - std::exp (-kTwoPi * (600.0f + 700.0f * jerk) / sr); float pk = 0;
+        float hz = noteHz; while (hz > 98.0f) hz *= 0.5f; while (hz < 49.0f) hz *= 2.0f; hz *= lerp (1.55f, 1.7f, tone) * std::exp2 (-0.7f * fall); const float open = std::exp2 (1.5f * (tone - 0.5f)), noise = lerp (0.35f, 1.9f, tone);
+        for (int c = 0; c < 2; ++c) { const float d = c ? 1.06f : 0.95f; f[c][0].set (hz * 1.25f * d, 0.9, sr); f[c][1].set (230.0f * open * d * (1.0f - 0.25f * fall), 0.9, sr); f[c][2].set (430.0f * open * d * (1.0f - 0.2f * fall), 1.1, sr); }
+        const float step = (jerk - env) / kTick, k = std::sqrt (sr / 48000.0f), a = 1 - std::exp (-kTwoPi * (1.0f + jerk) * lerp (260.0f, 1100.0f, tone) / sr); float pk = 0;
         for (int i = 0; i < kTick; ++i)
         {
             env += step; ph += hz * per / sr; if (ph >= 1) { ph -= 1; per = 0.90f + 0.20f * rng.uni(); amp = 0.8f + 0.2f * rng.uni(); } ph2 += 0.5f * hz / sr; if (ph2 >= 1) ph2 -= 1;
             const float puff = amp * (ph < 0.55f ? std::sin (kPi * ph / 0.55f) : 0.0f), sub = std::sin (kTwoPi * ph2), n0 = rng.bi() * k, n1 = rng.bi() * k; float o[2];
             for (int c = 0; c < 2; ++c)
             {
-                const float x = (puff - 0.35f) * 0.60f + (1.1f + 1.1f * puff) * (c ? 0.88f * n0 + 0.47f * n1 : 0.88f * n0 - 0.47f * n1);
-                lp[c] += a * (x - lp[c]); o[c] = (0.40f * f[c][0].bandpass (lp[c]) + 8.5f * f[c][1].bandpass (lp[c]) + 7.0f * f[c][2].bandpass (lp[c]) + 0.42f * sub) * env;
+                const float x = (puff - 0.35f) * 1.1f + noise * (1.0f + puff) * (c ? 0.88f * n0 + 0.47f * n1 : 0.88f * n0 - 0.47f * n1);
+                lp[c] += a * (x - lp[c]); o[c] = (1.1f * f[c][0].bandpass (lp[c]) + lerp (4.5f, 8.0f, tone) * f[c][1].bandpass (lp[c]) + lerp (3.0f, 8.0f, tone) * f[c][2].bandpass (lp[c]) + lerp (0.50f, 0.25f, tone) * sub) * env;
             }
             L[i] += o[0] * gain; R[i] += o[1] * gain; pk = std::max (pk, std::fabs (o[0]));
         }

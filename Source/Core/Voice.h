@@ -83,11 +83,12 @@ public:
         src[MS_Key] = clampf (((float) info.note - 60) / 36, -1, 1); src[MS_Wheel] = g.wheel; src[MS_Expr] = g.expr; src[MS_Motion] = eng[Motion]->motionSignal();
         for (int k = 0; k < kNumMacros; ++k) src[MS_Mac1 + k] = gp[kMacro + k];
         for (int k = 0; k < kNumPhys; ++k) src[MS_PMass + k] = gp[kPhys + k] * 2 - 1;
-        const float* tp = gp + kTec; const bool wantTec = tp[T_On] > 0.5f && ! info.fromSeq;
+        std::memcpy (tec, gp + kTec, sizeof tec); ModulationMatrix::apply (gp, src, tec, kTec, kTec + kNumTec, *g.dests, *g.defs);
+        const float* tp = tec; const bool wantTec = tp[T_On] > 0.5f && ! info.fromSeq;
         if (wantTec && tecOn)
         {
             const bool moving = gate || gp[kPerf + F_Hold] > 0.5f; plate += ((moving ? 1.0f : 0.0f) - plate) * std::min (1.0f, dt * (moving ? 4.0f : 0.7f));
-            fault.tick (plate * 0.012f * std::exp2 (6.0f * tp[T_Plate] + 1.5f * press) * (0.55f + 0.6f * vel), 0.40f + 0.53f * tp[T_Cascade], tp[T_Rough], tp[T_Judder], tp[T_JRate], dt);
+            fault.tick (plate * 0.012f * std::exp2 (6.0f * tp[T_Plate] + 1.5f * press) * (0.55f + 0.6f * vel), 0.40f + 0.53f * tp[T_Cascade], tp[T_Rough], tp[T_Judder], pulseRate (tp, g), dt, tp[T_JHold] > 0.5f && moving);
         }
         else { fault.numEvents = 0; fault.slip *= 0.99f; }
         src[MS_Stress] = tecOn ? clamp01 (fault.stress) * 2 - 1 : 0; src[MS_Rupture] = tecOn ? fault.rupture : 0;
@@ -144,7 +145,7 @@ public:
             ground.render (c.noteHz, tp[T_GDecay] * c.ph.ringK * (gate ? 1.0f : 0.7f), fault.slip * (0.4f + 0.6f * vel) * c.ph.energyK, fault.stress * plate * (0.4f + 0.6f * vel), gg, sr, g.groundL->data(), g.groundR->data());
             peak = std::max (peak, ground.level * gg); alive |= ground.level > 2.0e-4f || plate > 0.02f;
         }
-        if (tecOn && g.debrisL && tp[T_Judder] > 0.001f) { grind.render (fault.jerk * (0.4f + 0.6f * vel), fault.fall, 440.0f * semis (gliding - 69 + bend), 0.8f * (kill ? fade1 : 1.0f) * g.expr, sr, g.debrisL->data(), g.debrisR->data()); alive |= grind.level > 2.0e-4f; }
+        if (tecOn && g.debrisL && tp[T_Judder] > 0.001f) { grind.render (fault.jerk * (0.4f + 0.6f * vel), fault.fall, tp[T_JTone], 440.0f * semis (gliding - 69 + bend), 0.8f * (kill ? fade1 : 1.0f) * g.expr, sr, g.debrisL->data(), g.debrisR->data()); alive |= grind.level > 2.0e-4f; }
         if (tecOn && g.debrisL && (tp[T_Debris] > 0.001f || debris.level > 1.0e-4f)) { debris.render (fault.slip * (0.4f + 0.6f * vel), tp[T_Debris] * tp[T_Debris] * 2.2f * (kill ? fade1 : 1.0f) * g.expr, tp[T_DSize], sr, g.debrisL->data(), g.debrisR->data()); alive |= debris.level > 2.0e-4f; }
         if (kill) fade = fade1;
         loud = std::max (peak, loud * 0.9f);
@@ -235,11 +236,15 @@ private:
             }
         }
     }
+    static float pulseRate (const float* tp, const Shared& g) noexcept
+    {
+        return tp[T_JSync] > 0.5f ? g.bpm / 60.0f / kDivBeats[(int) tp[T_JDiv]] : std::min (40.0f, tp[T_JRate] * std::exp2 (2.0f * g.wheel));
+    }
     float wobPan (int e, const float* q, float dt) noexcept { panPh[e] += q[C_LRate] * dt; panPh[e] -= std::floor (panPh[e]); return panPh[e]; }
 
     ImpactEngine i; SpringEngine s; FrictionEngine f; ResonatorEngine r; MembraneEngine m; MotionEngine o;
     EngineBase* eng[kNumEngines];
-    InteractionMatrix matrix; ModulationMatrix mod; Fault fault; GroundBody ground; Grind grind; Debris debris; RandomGen walk[kNumEngines][5]; float plate = 0; bool tecOn = false;
+    InteractionMatrix matrix; ModulationMatrix mod; Fault fault; GroundBody ground; Grind grind; Debris debris; RandomGen walk[kNumEngines][5]; float plate = 0, tec[kNumTec] {}; bool tecOn = false;
     std::array<Block, kNumEngines> force;
     float vp[kVoiceParams] {}, lastL[kNumEngines] {}, lastR[kNumEngines] {}, panPh[kNumEngines] {}, rise[kNumEngines] {};
     float sr = 48000, vel = 0.8f, gliding = 60, fade = 1; bool kill = false, hasPending = false; NoteStart pending;

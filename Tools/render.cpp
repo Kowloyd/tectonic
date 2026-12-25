@@ -52,10 +52,11 @@ int main (int argc, char** argv)
         int idx = -1; for (size_t i = 0; i < bank.size(); ++i) if (bank[i].name == argv[2]) idx = (int) i;
         if (idx < 0) { std::fprintf (stderr, "unknown preset %s\n", argv[2]); return 1; }
         struct Ev { double t; int n, v; }; std::vector<Ev> ev; const double len = std::atof (argv[4]);
-        for (int i = 5; i < argc; ++i) { double t = 0, d = 0; int n = 0, v = 0; if (std::sscanf (argv[i], "%lf:%d:%d:%lf", &t, &n, &v, &d) == 4) { ev.push_back ({ t, n, v }); ev.push_back ({ t + d, n, 0 }); } }
+        // also c<number>@<time>=<value>
+        for (int i = 5; i < argc; ++i) { int cn = 0, cv = 0; double ct = 0; if (std::sscanf (argv[i], "c%d@%lf=%d", &cn, &ct, &cv) == 3) { ev.push_back ({ ct, -cn, cv }); continue; } double t = 0, d = 0; int n = 0, v = 0; if (std::sscanf (argv[i], "%lf:%d:%d:%lf", &t, &n, &v, &d) == 4) { ev.push_back ({ t, n, v }); ev.push_back ({ t + d, n, 0 }); } }
         std::sort (ev.begin(), ev.end(), [] (const Ev& a, const Ev& b) { return a.t < b.t || (a.t == b.t && a.v < b.v); });
         TectonEngine e; e.prepare (sr); apply (bank[(size_t) idx], e, false); e.reset(); std::vector<float> L, R; double now = 0;
-        for (auto& x : ev) { const double t = std::min (x.t, len); if (t > now) { render (e, L, R, t - now, sr); now = t; } e.handleMidi (0x90, (uint8_t) x.n, (uint8_t) x.v); }
+        for (auto& x : ev) { const double t = std::min (x.t, len); if (t > now) { render (e, L, R, t - now, sr); now = t; } if (x.n < 0) e.handleMidi (0xB0, (uint8_t) -x.n, (uint8_t) x.v); else e.handleMidi (0x90, (uint8_t) x.n, (uint8_t) x.v); }
         render (e, L, R, len - now, sr); writeWav (argv[3], L, R, (int) sr); return 0;
     }
     if (cmd == "trim" && argc > 2)

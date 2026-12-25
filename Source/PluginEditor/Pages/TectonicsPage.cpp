@@ -9,7 +9,7 @@ public:
     explicit TectonicsPage (TectonProcessor& p) : Page (p)
     {
         const auto row = [this] (std::vector<int> v, int x, int y, int w, int h) { for (int i : v) { add (kTec + i).setBounds (x, y, w - 6, h); x += w; } };
-        add (kTec + T_On).setBounds (26, 292, 130, 24); row ({ T_Plate, T_Cascade, T_Rough, T_Strain, T_Judder, T_JRate }, 20, 324, 79, 138); row ({ T_Ground, T_GDecay, T_Debris, T_DSize }, 516, 292, 140, 170); row ({ T_Struct, T_SSize, T_SDecay, T_STone }, 22, 506, 118, 126); row ({ T_Drift, T_DRate }, 516, 506, 104, 126); row ({ T_Weight, T_Density, T_Level }, 758, 506, 108, 126); hist.fill (0);
+        add (kTec + T_On).setBounds (24, 292, 118, 24); row ({ T_Plate, T_Cascade, T_Rough, T_Strain, T_Judder, T_JRate, T_JTone }, 18, 324, 68, 138); add (kTec + T_JSync).setBounds (270, 292, 106, 24); add (kTec + T_JHold).setBounds (146, 292, 122, 24); add (kTec + T_JDiv, "", false).setBounds (380, 292, 100, 24); row ({ T_Ground, T_GDecay, T_Debris, T_DSize }, 516, 292, 140, 170); row ({ T_Struct, T_SSize, T_SDecay, T_STone }, 22, 506, 118, 126); row ({ T_Drift, T_DRate }, 516, 506, 104, 126); row ({ T_Weight, T_Density, T_Level }, 758, 506, 108, 126); hist.fill (0);
     }
     void tick() override { const float s = proc.engine.stressMeter.load(), v = proc.engine.slipMeter.load(); offset += v * 5.0f; stress += (s - stress) * 0.4f; slip = jmax (v, slip * 0.88f); hist[(size_t) at] = s; quake[(size_t) at] = v; at = (at + 1) % 400; repaint (10, 0, 1080, 254); }
     void paint (Graphics& g) override

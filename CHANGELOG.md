@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 – dublji trzaji, kontrola pulsa
+- Trzaj je dublji i zaobljen (težište 60–130 Hz). Judder Tone ide od oblog do hrapavog.
+- Keep Pulsing: puls traje dok je tipka pritisnuta.
+- Judder Rate 0,5–20 Hz, Pulse Sync sa podjelom takta, modulacioni točkić ubrzava puls do 4 puta, Judder Rate i Plate Speed su ciljevi modulacije.
+
 ## 1.3.1
 - Trzaji: manje šuma i hrapavosti, više čistog basa; masivni preseti ulaze u limiter 3,5 dB tiše.
 

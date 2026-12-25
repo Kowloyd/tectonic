@@ -239,7 +239,7 @@ std::vector<ParamDef> build()
     // Destinations are every modulatable parameter built so far; the slot choice lists need them now.
     Strs dst { "None", "Voice Pitch" };
     for (auto& d : B.t) if (d.modulatable) dst.push_back (d.group + ": " + d.name);
-    for (const char* x : { "FX: Reverb Mix", "FX: Reverb Decay", "FX: Delay Feedback", "FX: Delay Mix", "FX: Drive", "FX: Spectral Brightness", "FX: Spectral Peaks", "FX: Stereo Width" }) dst.push_back (x);
+    for (const char* x : { "FX: Reverb Mix", "FX: Reverb Decay", "FX: Delay Feedback", "FX: Delay Mix", "FX: Drive", "FX: Spectral Brightness", "FX: Spectral Peaks", "FX: Stereo Width", "TECTONICS: Judder Rate", "TECTONICS: Plate Speed" }) dst.push_back (x);
     for (int s = 0; s < kNumSlots; ++s)
     {
         const auto n = std::to_string (s + 1); B.prefix = "ms" + n; const std::string g = "Slot " + n + " ";
@@ -353,7 +353,11 @@ std::vector<ParamDef> build()
     B.f ("rough", "Fault Roughness", 0.5f, "Uneven strength of the fault: regular or unpredictable.");
     B.f ("strain", "Strain", 0.4f, "Stress stretches everything: pitch climbs under load and falls when the fault gives way.");
     B.f ("judder", "Judder", 0.0f, "The plate tears loose in heavy, almost even jerks instead of one slide, and ends with a last blow after a pause.");
-    B.f ("jrate", "Judder Rate", 7.4f, "Jerks per second.", PFmt::Hz, 1.5f, 20, 0.5f);
+    B.f ("jrate", "Judder Rate", 7.4f, "Speed of the pulses. The motion wheel (CC1) speeds them up to four times.", PFmt::Hz, 0.5f, 20, 0.4f);
+    B.f ("jtone", "Judder Tone", 0.25f, "0%: deep and round. 100%: rough and grinding.");
+    B.b ("jsync", "Pulse Sync", false, "Locks the pulses to the tempo.");
+    B.c ("jdiv", "Pulse Division", 10, kDivNames, "Length of one pulse when synchronised.");
+    B.b ("jhold", "Keep Pulsing", false, "On: once torn loose, the plate goes on pulsing for as long as the key is held.");
     B.f ("ground", "Ground", 0.6f, "Level of the ground itself, a huge body from about 27 Hz.");
     B.f ("gdec", "Ground Decay", 4.0f, "How long the ground keeps shaking.", PFmt::Seconds, 0.2f, 20, 0.4f);
     B.f ("debris", "Debris", 0.5f, "Rock and metal that crack, crush and fall with every rupture.");
@@ -388,6 +392,7 @@ const std::vector<int>& modDestinations()
         std::vector<int> d { -1, -2 };
         for (int i = 0; i < kVoiceParams; ++i) if (paramTable()[(size_t) i].modulatable) d.push_back (i);
         for (int x : { X_RevMix, X_RevDecay, X_DlyFb, X_DlyMix, X_SatDrive, X_SpBright, X_SpPeaks, X_SzWidth }) d.push_back (kFx + x);
+        d.push_back (kTec + T_JRate); d.push_back (kTec + T_Plate);
         return d; }();
     return v;
 }

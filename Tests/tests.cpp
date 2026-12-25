@@ -171,6 +171,8 @@ static void testTectonics()
     CHECK (small[1] > 5 * large[1] && large[1] >= 3 && large[1] > large[0] + 5, "small %d %d, large %d %d", small[0], small[1], large[0], large[1]);
     { Fault f; f.start (9); int n = 0; float t = 0, prev = 0; std::vector<float> gaps; for (int i = 0; i < 1500 * 40; ++i) { f.tick (0.2f, 0.7f, 0.5f, 1, 7.4f, 32 / 48000.0f); t += 32 / 48000.0f; for (int e = 0; e < f.numEvents; ++e) if (f.events[(size_t) e].main) { ++n; gaps.push_back (t - prev); prev = t; } }
       int even = 0; for (float g : gaps) even += g > 0.1f && g < 0.17f; CHECK (n > 20 && even > n / 2 && even < n, "judder: %d jerks, %d at the set rate", n, even); }
+    { int n[2]; for (int k = 0; k < 2; ++k) { Fault f; f.start (9); n[k] = 0; for (int i = 0; i < 1500 * 60; ++i) { f.tick (0.2f, 0.7f, 0.5f, 1, k ? 12.0f : 3.0f, 32 / 48000.0f); } f.start (9); float gap = 0, best = 0; int c = 0; for (int i = 0; i < 1500 * 60; ++i) { f.tick (0.2f, 0.7f, 0.5f, 1, k ? 12.0f : 3.0f, 32 / 48000.0f); gap += 32 / 48000.0f; for (int e = 0; e < f.numEvents; ++e) if (f.events[(size_t) e].main) { if (gap < 0.5f) { best += gap; ++c; } gap = 0; } } n[k] = (int) (1000 * best / std::max (1, c)); } CHECK (n[0] > 280 && n[0] < 370 && n[1] > 70 && n[1] < 100, "pulse speed: %d ms at 3 Hz, %d ms at 12 Hz", n[0], n[1]); }
+    { Fault f; f.start (9); int late = 0; for (int i = 0; i < 1500 * 60; ++i) { f.tick (0.2f, 0.7f, 0.5f, 1, 7, 32 / 48000.0f, true); if (i > 1500 * 50) for (int e = 0; e < f.numEvents; ++e) late += f.events[(size_t) e].main; } CHECK (late > 55 && late < 85, "endless pulse: %d jerks in the last 10 s", late); }
     // One held key keeps changing: no two seconds have the same spectrum. After release it comes to rest.
     Rig r; r.only ({ Impact, Friction }); r.set ("tec.on", 1).set ("tec.struct", 0.6f).set ("tec.weight", 0.6f).set ("tec.dens", 0.5f).set ("tec.drift", 0.6f); r.on (36); r.run (24); CHECK (r.finite() && r.peak() <= 0.981f, "level");
     std::vector<std::vector<double>> sp; for (int w = 2; w < 23; w += 3) { std::vector<double> v; double t = 0; for (double hz = 30; hz < 8000; hz *= 1.15) { v.push_back (goertzel (r.L, (size_t) (w * 48000), 40000, hz, 48000)); t += v.back(); } for (auto& x : v) x /= t; sp.push_back (v); }
@@ -207,8 +209,8 @@ static void testModulation()
         std::vector<float> out[2]; int e = -1; for (int k = 0; k < kNumEngines; ++k) if (ds[d] >= engineBase (k) && ds[d] < engineBase (k) + kEngineCount[k]) e = k;
         for (int i = 0; i < 2; ++i)
         {
-            Rig r; if (e >= 0) r.only ({ e }); else r.only ({ 0, 1, 2, 3, 4, 5 }); r.set ("fx.rev", 1).set ("fx.dly", 1).set ("fx.sat", 1).set ("fx.sp", 1).set ("mem.etype", 0).set ("fx.dlysync", 0).set ("fx.dlytime", 0.05f); for (int k = 0; k < 6; ++k) { r.e.setParam (engineBase (k) + C_Dly, 0.5f); r.e.setParam (engineBase (k) + C_LDepth, 0.2f); }
-            r.set ("voice.trans", 0).set ("reso.exc", 0.3f).set ("mot.sync", 0).set ("ms1.src", MS_Vel).set ("ms1.dst", (float) d).set ("ms1.amt", i ? (ds[d] >= 0 && paramTable()[(size_t) ds[d]].toNorm (paramTable()[(size_t) ds[d]].def) < 0.5f ? 0.45f : -0.45f) : 0).set ("imp.var", 0.3f); r.on (60); r.run (0.7); out[i] = r.L;
+            Rig r; if (e >= 0) r.only ({ e }); else r.only ({ 0, 1, 2, 3, 4, 5 }); r.set ("fx.rev", 1).set ("fx.dly", 1).set ("fx.sat", 1).set ("fx.sp", 1).set ("mem.etype", 0).set ("fx.dlysync", 0).set ("fx.dlytime", 0.05f).set ("tec.on", ds[d] >= kTec).set ("tec.judder", 1).set ("tec.plate", 0.8f); for (int k = 0; k < 6; ++k) { r.e.setParam (engineBase (k) + C_Dly, 0.5f); r.e.setParam (engineBase (k) + C_LDepth, 0.2f); }
+            r.set ("voice.trans", 0).set ("reso.exc", 0.3f).set ("mot.sync", 0).set ("ms1.src", MS_Vel).set ("ms1.dst", (float) d).set ("ms1.amt", i ? (ds[d] >= 0 && paramTable()[(size_t) ds[d]].toNorm (paramTable()[(size_t) ds[d]].def) < 0.5f ? 0.45f : -0.45f) : 0).set ("imp.var", 0.3f); r.on (60); r.run (ds[d] >= kTec ? 3 : 0.7); out[i] = r.L;
         }
         CHECK (out[0] != out[1], "target %s has no effect", nm[d].c_str());
     }
@@ -232,6 +234,8 @@ static void testEveryParameter()
         if (has ("tec.") || has (".fault")) r.set ("tec.on", 1).set ("tec.judder", 0.5f).set ("tec.plate", 0.8f).set ("tec.struct", 0.4f).set ("tec.drift", 0.5f).set ("tec.weight", 0.3f).set ("tec.dens", 0.3f);
         const int slotSrc[] = { MS_Lfo1, MS_Lfo2, MS_Env1, MS_Env2, MS_Rand1, MS_Rand2, MS_SH, MS_Vel, MS_Press, MS_Key, MS_Wheel, MS_Motion }; for (int s = 0; s < 12; ++s) { const int b = kSlot + s * kSlotFields; r.e.setParam (b + S_Src, (float) slotSrc[s]); r.e.setParam (b + S_Dst, 1); r.e.setParam (b + S_Amt, 0.12f); }
         if (has ("div") && has ("mod.l")) { r.set ("mod.l1sync", 1).set ("mod.l2sync", 1); } if (has ("trig") && has ("mod.l")) { r.set ("mod.l1sync", 0); } if (id == "fx.dlydiv") { r.set ("fx.dlysync", 1); r.e.setTransport (240, false, 0, false); }
+        if (id == "tec.jhold") { r.set ("tec.judder", 1).set ("tec.plate", 1).set ("tec.jrate", 20); }
+        if (id == "tec.jdiv") r.set ("tec.jsync", 1);
         if (id == "mot.div") r.set ("mot.sync", 1); if (has ("voice.uni") || has ("detune")) r.set ("voice.mode", 3); if (has ("chord")) r.set ("voice.mode", 4); if (has ("glide")) r.set ("voice.mode", 1); if (has ("steal")) r.set ("voice.max", 2);
         const bool mpe = has ("mpe") || has ("timb") || has ("tdst") || has ("tamt"); if (mpe) r.set ("voice.mpe", 1);
         r.e.setParam (idx, v); r.e.reset(); r.run (0.05);
