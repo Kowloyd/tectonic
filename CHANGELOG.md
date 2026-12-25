@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1
+- Trzaji: manje šuma i hrapavosti, više čistog basa; masivni preseti ulaze u limiter 3,5 dB tiše.
+
 ## 1.3.0 – Judder
 - Rasjed se može otkidati u teškim, skoro ravnomjernim trzajima, sa pauzom i završnim udarcem. Mjera je snimak autora: oko 7,4 trzaja u sekundi.
 - Nove kontrole: Judder, Judder Rate. Novi preseti: Grinding Plates, Locked Giant, Teeth of the Fault.

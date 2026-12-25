@@ -43,10 +43,10 @@ Kopirajte cijeli `TECTON.vst3` (to može biti folder) i ponovo skenirajte plugin
 - **MENU**: veličina prozora 75–150 %, Init, All sound off.
 - MPE (npr. Osmose): ADVANCED → uključite MPE i postavite isti *MPE Bend Range* kao na kontroleru.
 
-## Stanje verzije 1.3.0
+## Stanje verzije 1.3.1
 
 - Zvučno jezgro je kompajlirano i testirano na Linuxu.
-- Nova stranica TECTONICS i plugin verzije 1.3.0 još nisu kompajlirani. Posljednji kompajliran plugin je 1.1.0 (Linux).
+- Nova stranica TECTONICS i plugin verzije 1.3.1 još nisu kompajlirani. Posljednji kompajliran plugin je 1.1.0 (Linux).
 - Windows i macOS još nisu kompajlirani.
 - Redizajnirano je 19 preseta u kategoriji *Cinematic Textures*; ostali čekaju novi zvučni pravac.
 

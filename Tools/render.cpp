@@ -69,7 +69,7 @@ int main (int argc, char** argv)
             std::vector<float> L, R; e.handleMidi (0x90, 60, 100); render (e, L, R, 4, sr); e.handleMidi (0x80, 60, 0); render (e, L, R, 1, sr);
             float pk = 0; for (size_t k = 0; k < L.size(); ++k) pk = std::max (pk, std::max (std::fabs (L[k]), std::fabs (R[k])));
             const double lu = loudness (L, R, sr) - ref, pdb = 20 * std::log10 (pk + 1e-9) - ref;
-            const bool heavy = p.values[(size_t) (kTec + T_On)] > 0.5f; double c = std::min ((heavy ? -17.0 : -20.0) - lu, (heavy ? 5.0 : -3.0) - pdb);
+            const bool heavy = p.values[(size_t) (kTec + T_On)] > 0.5f; double c = std::min ((heavy ? -17.0 : -20.0) - lu, (heavy ? 1.5 : -3.0) - pdb);
             std::printf ("%3zu %-26s loud %6.1f peak %6.1f corr %+5.1f\n", i, p.name.c_str(), lu, pdb, c);
             c = std::max (-40.0, std::min (30.0, c + old[i])); char b[32]; std::snprintf (b, 32, "%.1ff,%s", c, i % 20 == 19 ? "\n" : ""); out += b;
         }

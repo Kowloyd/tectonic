@@ -97,15 +97,15 @@ public:
         if (jerk < 1.0e-5f && env < 1.0e-5f) { level *= 0.95f; return; }
         float hz = noteHz; while (hz > 98.0f) hz *= 0.5f; while (hz < 49.0f) hz *= 2.0f; hz *= 1.55f * std::exp2 (-0.9f * fall);
         for (int c = 0; c < 2; ++c) { const float d = c ? 1.06f : 0.95f; f[c][0].set (hz * 1.25f * d, 0.9, sr); f[c][1].set (285.0f * d * (1.0f - 0.25f * fall), 0.9, sr); f[c][2].set (520.0f * d * (1.0f - 0.2f * fall), 1.1, sr); }
-        const float step = (jerk - env) / kTick, k = std::sqrt (sr / 48000.0f), a = 1 - std::exp (-kTwoPi * (900.0f + 1300.0f * jerk) / sr); float pk = 0;
+        const float step = (jerk - env) / kTick, k = std::sqrt (sr / 48000.0f), a = 1 - std::exp (-kTwoPi * (600.0f + 700.0f * jerk) / sr); float pk = 0;
         for (int i = 0; i < kTick; ++i)
         {
-            env += step; ph += hz * per / sr; if (ph >= 1) { ph -= 1; per = 0.78f + 0.44f * rng.uni(); amp = 0.6f + 0.4f * rng.uni(); } ph2 += 0.5f * hz / sr; if (ph2 >= 1) ph2 -= 1;
+            env += step; ph += hz * per / sr; if (ph >= 1) { ph -= 1; per = 0.90f + 0.20f * rng.uni(); amp = 0.8f + 0.2f * rng.uni(); } ph2 += 0.5f * hz / sr; if (ph2 >= 1) ph2 -= 1;
             const float puff = amp * (ph < 0.55f ? std::sin (kPi * ph / 0.55f) : 0.0f), sub = std::sin (kTwoPi * ph2), n0 = rng.bi() * k, n1 = rng.bi() * k; float o[2];
             for (int c = 0; c < 2; ++c)
             {
-                const float x = (puff - 0.35f) * 0.45f + (1.0f + 3.4f * puff) * (c ? 0.88f * n0 + 0.47f * n1 : 0.88f * n0 - 0.47f * n1);
-                lp[c] += a * (x - lp[c]); o[c] = (0.40f * f[c][0].bandpass (lp[c]) + 6.5f * f[c][1].bandpass (lp[c]) + 7.0f * f[c][2].bandpass (lp[c]) + 0.15f * sub) * env;
+                const float x = (puff - 0.35f) * 0.60f + (1.1f + 1.1f * puff) * (c ? 0.88f * n0 + 0.47f * n1 : 0.88f * n0 - 0.47f * n1);
+                lp[c] += a * (x - lp[c]); o[c] = (0.40f * f[c][0].bandpass (lp[c]) + 8.5f * f[c][1].bandpass (lp[c]) + 7.0f * f[c][2].bandpass (lp[c]) + 0.42f * sub) * env;
             }
             L[i] += o[0] * gain; R[i] += o[1] * gain; pk = std::max (pk, std::fabs (o[0]));
         }
