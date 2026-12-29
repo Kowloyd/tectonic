@@ -6,7 +6,7 @@ Isti kod radi na **Windows x64, macOS (Apple Silicon + Intel) i Linux x64**. DSP
 
 ## Najlakši put do gotovog plugina (bez instaliranja alata)
 
-1. Na GitHubu otvorite karticu **Actions** → **Build** → **Run workflow**. Build se nikad ne pokreće sam.
+1. Na GitHubu otvorite karticu **Actions** → **Build** → **Run workflow** i izaberite sistem. Build se nikad ne pokreće sam.
 2. Kad završi, preuzmite `TECTON-Windows`, `TECTON-macOS` ili `TECTON-Linux` sa dna stranice tog pokretanja.
 
 ## Kompajliranje na svom računaru
@@ -46,10 +46,9 @@ Kopirajte cijeli `TECTON.vst3` (to može biti folder) i ponovo skenirajte plugin
 
 ## Stanje verzije 1.5.0
 
-- Zvučno jezgro je kompajlirano i testirano na Linuxu.
-- Nova stranica TECTONICS i plugin verzije 1.5.0 još nisu kompajlirani. Posljednji kompajliran plugin je 1.1.0 (Linux).
-- Windows i macOS još nisu kompajlirani.
-- Redizajnirano je 25 preseta u kategoriji *Cinematic Textures*; ostali čekaju novi zvučni pravac.
+- Plugin je kompajliran i testiran na Linuxu, uključujući učitavanje VST3 fajla u host.
+- Windows verzija se pravi na GitHubu (Actions → Build → Windows). macOS još nije kompajliran.
+- Kategorija *Cinematic Textures* ima 55 masivnih, trzajnih i vraćenih preseta; ostale kategorije su iz verzije 1.1.0.
 
 ## Dokumentacija
 

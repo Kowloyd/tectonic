@@ -10,7 +10,7 @@ int main (int argc, char** argv)
     std::unique_ptr<juce::AudioProcessor> ap (createPluginFilter()); auto& p = dynamic_cast<TectonProcessor&> (*ap);
     EXPECT (p.getParameters().size() == kNumParams);
     p.setPlayConfigDetails (0, 2, 48000, 512); p.prepareToPlay (48000, 512); juce::AudioBuffer<float> b (2, 512);
-    const auto play = [&] (int note, int blocks) { float pk = 0; for (int i = 0; i < blocks; ++i) { juce::MidiBuffer m; if (i == 0) m.addEvent (juce::MidiMessage::noteOn (1, note, (juce::uint8) 100), 13); p.processBlock (b, m); pk = juce::jmax (pk, b.getMagnitude (0, 512)); } return pk; };
+    const auto play = [&] (int note, int blocks) { float pk = 0; for (int i = 0; i < blocks; ++i) { juce::MidiBuffer m; if (i == 0 && note >= 0) m.addEvent (juce::MidiMessage::noteOn (1, note, (juce::uint8) 100), 13); p.processBlock (b, m); pk = juce::jmax (pk, b.getMagnitude (0, 512)); } return pk; };
     EXPECT (play (60, 40) > 0.01f);
     // Host automation: normalised value in, same value out, for every parameter.
     for (int i = 0; i < kNumParams; ++i) { auto& q = p.param (i); const float n = q.isDiscrete() ? q.convertTo0to1 (q.convertFrom0to1 (0.7f)) : 0.7f; q.setValueNotifyingHost (n); EXPECT (std::abs (q.getValue() - n) < 0.002f); const auto t = q.getText (q.getValue(), 100); EXPECT (t.isNotEmpty()); if (q.def.fmt != PFmt::Material || true) { const float back = q.getValueForText (t); if (std::abs (back - q.getValue()) > 0.03f) { ++bad; std::cout << "text round trip " << q.def.id << " " << t << " " << back << " vs " << q.getValue() << "\n"; } } }
@@ -20,7 +20,7 @@ int main (int argc, char** argv)
     for (int i = 0; i < kNumParams; ++i) EXPECT (std::abs (q.engine.getParam (i) - p.engine.getParam (i)) < 1e-5f); EXPECT (capture (q.engine).steps == capture (p.engine).steps); EXPECT (q.presetName == "Gamelan Automaton" && q.engine.ccMap[20].load() == 5); q.setStateInformation ("junk", 4);
     // User presets, in a temporary folder.
     { const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("tecton-test", ""); PresetManager m (dir); Preset x = factoryPresets()[3]; x.name = "Test One"; EXPECT (m.saveUser (x, false).wasOk()); EXPECT (m.saveUser (x, false).failed()); EXPECT (m.saveUser (x, true).wasOk()); x.name = factoryPresets()[0].name; EXPECT (m.saveUser (x, true).failed());
-      EXPECT (m.rename (0, "Nope").failed() && m.remove (0).failed()); const int i = m.find ("Test One", false); Preset y; EXPECT (i >= (int) factoryPresets().size() && m.load (i, y) && y.values == factoryPresets()[3].values); EXPECT (m.rename (i, "Test Two").wasOk() && m.find ("Test One", false) < 0); EXPECT (m.filtered ("Experimental", "").size() == 25 && m.filtered ("All", "glacier").size() == 1); EXPECT (m.remove (m.find ("Test Two", false)).wasOk() && m.entries().size() == factoryPresets().size()); dir.deleteRecursively(); }
+      EXPECT (m.rename (0, "Nope").failed() && m.remove (0).failed()); const int i = m.find ("Test One", false); Preset y; EXPECT (i >= (int) factoryPresets().size() && m.load (i, y) && y.values == factoryPresets()[3].values); EXPECT (m.rename (i, "Test Two").wasOk() && m.find ("Test One", false) < 0); EXPECT (m.filtered ("Experimental", "").size() == 25 && m.filtered ("All", "glacier").size() == 2); EXPECT (m.remove (m.find ("Test Two", false)).wasOk() && m.entries().size() == factoryPresets().size()); dir.deleteRecursively(); }
     // Randomize and undo.
     { const auto before = capture (p.engine).values; const auto nm = p.presetName; p.randomNew (true); EXPECT (capture (p.engine).values != before && p.presetName != nm); p.randomVary (0.5f); p.undoRandom(); p.undoRandom(); EXPECT (capture (p.engine).values == before && p.presetName == nm && ! p.canUndoRandom()); }
     // Mono bus and MIDI -> host notification.
@@ -40,6 +40,8 @@ int main (int argc, char** argv)
         const auto img = e.createComponentSnapshot (e.getLocalBounds(), true, 1.0f); EXPECT (img.isValid());
         if (argc > 1 && g <= e.numPages()) { juce::FileOutputStream f (out.getChildFile ("page" + juce::String (g) + ".png")); f.setPosition (0); f.truncate(); juce::PNGImageFormat().writeImageToStream (img, f); }
     }
+    // The fault display with a sounding fault.
+    p.engine.reset(); p.loadPreset (p.presets.find ("Grinding Plates", true)); e.showPage (2); play (45, 1); for (int k = 0; k < 330; ++k) { play (-1, 3); e.tickNow(); } EXPECT (p.engine.stressMeter.load() > 0); if (argc > 1) { juce::FileOutputStream f (out.getChildFile ("tectonics.png")); f.setPosition (0); f.truncate(); juce::PNGImageFormat().writeImageToStream (e.createComponentSnapshot (e.getLocalBounds(), true, 1.0f), f); }
     for (float s : { 0.75f, 1.5f }) { e.setUiScale (s); EXPECT (e.getWidth() == juce::roundToInt (1100 * s) && e.createComponentSnapshot (e.getLocalBounds()).isValid()); }
     ed.reset(); std::cout << (bad ? "FAILED: " : "ok: ") << bad << " problems\n"; return bad > 0;
 }

@@ -1,17 +1,21 @@
 name: Build
-# Runs only when started by hand: Actions > Build > Run workflow
-on: workflow_dispatch
+# Runs only when started by hand: Actions > Build > Run workflow. Choose the system there.
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: System to build for
+        type: choice
+        default: Windows
+        options: [Windows, macOS, Linux, All]
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: Windows, os: windows-latest }
-          - { name: macOS, os: macos-latest }
-          - { name: Linux, os: ubuntu-22.04 }
+        name: ${{ fromJSON(inputs.system == 'All' && '["Windows","macOS","Linux"]' || format('["{0}"]', inputs.system)) }}
     name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.name == 'Windows' && 'windows-latest' || matrix.name == 'macOS' && 'macos-latest' || 'ubuntu-22.04' }}
     steps:
       - uses: actions/checkout@v4
       - name: Linux packages
@@ -20,12 +24,7 @@ jobs:
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --config Release --parallel 3
-      - name: Test
-        shell: bash
-        run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then X="xvfb-run -a"; fi
-          $X ctest --test-dir build -C Release --output-on-failure
+        run: cmake --build build --config Release --parallel 4
       - uses: actions/upload-artifact@v4
         with:
           name: TECTON-${{ matrix.name }}
@@ -33,3 +32,8 @@ jobs:
             build/TECTON_artefacts/Release/VST3
             build/TECTON_artefacts/Release/AU
             build/TECTON_artefacts/Release/Standalone
+      - name: Test
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then X="xvfb-run -a"; fi
+          $X ctest --test-dir build -C Release --output-on-failure --parallel 4
